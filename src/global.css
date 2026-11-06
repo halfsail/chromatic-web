@@ -29,6 +29,7 @@
   --rad-lg: 1.5rem;
   --rad-xl: 2rem;
   --rad-xxl: 3rem;
+  --rad-board: 2.5rem; /* game board corners */
   --rad-round: 50%;
 
   /* text */
@@ -44,8 +45,8 @@
 
   /* global padding */
   --topBottomPadding: 1rem;
-  --sidePadding: 1rem;
-  --boardGaps: 1rem;
+  --sidePadding: 1.5rem;
+  --boardGaps: 1.625rem; /* 26px between header, board and panels */
 
   /* gradient */
   --levelGradient:

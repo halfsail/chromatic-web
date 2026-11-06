@@ -1,142 +1,146 @@
 <script>
   import { gameStore } from "$lib/state/GameStore.svelte";
   import { keyColorsForPuzzle, localDateKey } from "$lib/utils/puzzle.js";
+  import crownIcon from "$lib/assets/icons/crown.svg";
 
   const todayKey = localDateKey();
 
-  // Monday → Sunday of the current week, as local "YYYY-MM-DD" keys.
+  // Sunday → Saturday of the current week, as local "YYYY-MM-DD" keys.
   const weekDays = (() => {
     const today = new Date();
-    const offset = (today.getDay() + 6) % 7; // days since Monday
+    const offset = today.getDay(); // days since Sunday
     return Array.from({ length: 7 }, (_, i) => {
       const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset + i);
       return { date, key: localDateKey(date) };
     });
   })();
 
-  // Daily wins only; random-level wins don't count toward the week. Rows from
-  // before random levels have no `daily` field and are all dailies.
-  // gameHistory is kept live by the store's liveQuery, so this updates on a win.
-  const dailyWins = $derived(gameStore.gameHistory.filter((g) => g.won && g.daily !== false));
-  const wonDates = $derived(new Set(dailyWins.map((g) => g.dateCompleted)));
-
-  // dateCompleted → that day's key colors. History is newest-first, so the
-  // first row seen for a date wins. Older rows don't store keyColors, so
+  // Puzzle date → that day's key colors, for every day whose puzzle has been
+  // won. Keyed by the puzzle's date (start of its puzzleId) rather than when it
+  // was won, so a missed day won later still fills in. The streak itself only
+  // counts dailies won on the day (see GameStore). History is newest-first, so
+  // the first row seen for a date wins. Older rows don't store keyColors, so
   // rebuild them from the seeded puzzleId.
-  const dayColors = $derived.by(() => {
+  // gameHistory is kept live by the store's liveQuery, so this updates on a win.
+  const wonDays = $derived.by(() => {
     const map = new Map();
-    for (const g of dailyWins) {
-      if (!map.has(g.dateCompleted)) {
-        map.set(g.dateCompleted, g.keyColors ?? keyColorsForPuzzle(g.puzzleId));
+    for (const g of gameStore.gameHistory) {
+      const day = g.puzzleId.slice(0, 10);
+      if (g.won && !map.has(day)) {
+        map.set(day, g.keyColors ?? keyColorsForPuzzle(g.puzzleId));
       }
     }
     return map;
   });
+
+  const label = (date) => date.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" });
 </script>
 
 <div class="week-view">
   {#each weekDays as { date, key } (key)}
-    {@const completed = wonDates.has(key)}
+    {@const colors = wonDays.get(key)}
     {@const isToday = key === todayKey}
-    {@const colors = dayColors.get(key)}
-    <div
-      class="day"
-      class:completed
-      class:today={isToday}
-      class:future={key > todayKey}
-      class:missed={key < todayKey && !completed}
-      class:preview={colors}
-      style={colors && colors.map((c, i) => `--c${i}: ${c}`).join("; ")}
-    >
-      <div class="indicator">
-        {#if completed}
-          <span class="checkmark">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="var(--onAccent, white)">
-              <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-            </svg>
-          </span>
-        {:else}
-          <span>{date.toLocaleDateString("en", { weekday: "narrow" })}</span>
-        {/if}
-      </div>
-    </div>
+    {@const letter = date.toLocaleDateString("en", { weekday: "narrow" })}
+    {#if colors}
+      <!-- Completed: that day's gradient with a crown -->
+      <span
+        class="day completed"
+        style={colors.map((c, i) => `--c${i}: ${c}`).join("; ")}
+        aria-label="{label(date)}, completed"
+      >
+        <img class="crown" src={crownIcon} alt="" width="14.4501" height="12.2363" />
+      </span>
+    {:else if isToday}
+      <!-- Today, not yet won: today's gradient as a ring -->
+      <span class="day today" aria-label="{label(date)}, today"></span>
+    {:else if key < todayKey}
+      <!-- Missed: click to play that day's puzzle -->
+      <button
+        class="day missed"
+        onclick={() => gameStore.playLevel(key)}
+        aria-label="Play {label(date)}"
+      >{letter}</button>
+    {:else}
+      <span class="day future" aria-label={label(date)}>{letter}</span>
+    {/if}
   {/each}
 </div>
 
 <style>
   .week-view {
     display: flex;
-    justify-content: space-between;
+    gap: 6px;
     width: 100%;
-    gap: 0.5rem;
+    height: 43px;
+    padding: 0 1rem;
   }
 
   .day {
-    --accent-color: var(--accent, var(--color2));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    color: var(--text-color-secondary);
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    font-size: 15.4px;
+    font-weight: 500;
+    line-height: normal;
+    overflow: hidden;
+  }
 
-    width: 100%;
-    border-radius: 12px;
-    background-color: var(--surface-inset);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    /* box-shadow: inset 0 0 0 1px var(--surface-edge); */
-    aspect-ratio: 1/1.2;
+  /* Same corner layout as the board's --levelGradient */
+  .completed,
+  .today {
+    background:
+      linear-gradient(135deg, var(--c0, var(--color0)), transparent 75.71%),
+      linear-gradient(210deg, var(--c1, var(--color1)), transparent 75.71%),
+      linear-gradient(-45deg, var(--c2, var(--color2)), transparent 75.71%),
+      linear-gradient(45deg, var(--c3, var(--color3)), transparent 75.71%);
+    box-shadow: inset 0 0 0 0.75px var(--surface-inset);
+  }
 
-    span {
-      font-size: var(--font-sm);
+  .crown {
+    display: block;
+  }
+
+  .today {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 2px;
+      background: var(--surface-raised);
     }
   }
 
+  .missed {
+    border: 0.75px solid var(--surface-inset);
+    background: light-dark(var(--grey-2), var(--grey-8));
+    color: light-dark(var(--grey-7), var(--grey-3));
+    padding: 0;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color var(--fast) ease, transform var(--fast) ease;
 
-  .checkmark {
-    display: grid;
-    place-items: center;
+    &:active {
+      transform: scale(0.95);
+    }
 
-    svg {
-      width: 1rem;
-      height: 1rem;
-      mix-blend-mode: luminosity;
-      opacity: 0.8;
+    &:focus-visible {
+      outline: 2px solid var(--text-color-primary);
+      outline-offset: 2px;
     }
   }
 
   .future {
-    opacity: 0.5;
+    border: 1px solid var(--grey-5);
+    color: var(--grey-6);
+  }
 
-    .indicator {
-      box-shadow: none;
+  @media (hover: hover) {
+    .missed:hover {
+      background-color: light-dark(var(--grey-3), var(--grey-7));
     }
-  }
-
-  .today span {
-    font-weight: 600;
-    color: var(--text-color-primary);
-  }
-
-  .today:not(.preview) .indicator {
-    /* box-shadow: inset 0 0 0 2px var(--accent-color); */
-    background-color: var(--surface-raised);
-    transition: box-shadow 0.3s ease;
-  }
-
-  /* Same corner layout as the board's --levelGradient */
-  .day.preview {
-    background:
-      linear-gradient(135deg, var(--c0), transparent 75.71%),
-      linear-gradient(210deg, var(--c1), transparent 75.71%),
-      linear-gradient(-45deg, var(--c2), transparent 75.71%),
-      linear-gradient(45deg, var(--c3), transparent 75.71%);
-    box-shadow: none;
-  }
-
-  .missed .indicator {
-    box-shadow: none;
-    /* border: dashed 1.5px var(--surface-edge); */
   }
 </style>

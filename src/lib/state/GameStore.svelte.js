@@ -50,6 +50,11 @@ class GameStore {
   // Kept in memory only; time is folded into puzzleState.elapsedMs on pause/save.
   timerStartedAt = $state(null);
 
+  // Set when the player leaves the start screen (Play button, or opening a
+  // level directly). In memory only: a reload shows the start screen again
+  // unless the puzzle already has moves.
+  started = $state(false);
+
   #subs = [];
   #onVisibility = () => (document.hidden ? this.pauseTimer() : this.resumeTimer());
   #onPageHide = () => this.pauseTimer();
@@ -75,8 +80,8 @@ class GameStore {
     this.#subs.push(
       liveQuery(() => db.puzzleState.bulkGet([DAILY, RANDOM])).subscribe({
         next: ([daily, random]) => {
-          this.slots[DAILY] = daily ?? null;
-          this.slots[RANDOM] = random ?? null;
+          this.#syncSlot(DAILY, daily);
+          this.#syncSlot(RANDOM, random);
         },
         error: (err) => console.error("puzzleState liveQuery error", err),
       }),
@@ -113,6 +118,15 @@ class GameStore {
     window.removeEventListener("pagehide", this.#onPageHide);
   }
 
+  // Take a row from the DB unless memory already has a newer copy of the same
+  // puzzle. liveQuery can deliver a row from before the latest in-memory
+  // update, which would roll back moves or a finished state.
+  #syncSlot(slot, row) {
+    const mem = this.slots[slot];
+    if (row && mem && row.puzzleId === mem.puzzleId && (row.updatedAt ?? 0) < (mem.updatedAt ?? 0)) return;
+    this.slots[slot] = row ?? null;
+  }
+
   // The puzzle on screen: today's daily or the random level.
   get puzzleState() {
     return this.slots[this.activeSlot];
@@ -146,6 +160,18 @@ class GameStore {
     return this.puzzleState?.status === "won";
   }
 
+  // Which global screen to show: "start" | "playing" | "win".
+  get screen() {
+    if (this.isWon) return "win";
+    if (this.started || (this.puzzleState?.moves ?? 0) > 0) return "playing";
+    return "start";
+  }
+
+  // Leave the start screen. The timer still starts on the first swap.
+  play() {
+    this.started = true;
+  }
+
   startTimer() {
     if (this.timerStartedAt || !this.puzzleState || !this.isPlaying || document.hidden) return;
     this.timerStartedAt = Date.now();
@@ -161,7 +187,7 @@ class GameStore {
     if (!this.timerStartedAt) return;
     const elapsedMs = this.elapsedMs;
     this.timerStartedAt = null;
-    const next = { ...$state.snapshot(this.puzzleState), elapsedMs };
+    const next = { ...$state.snapshot(this.puzzleState), elapsedMs, updatedAt: Date.now() };
     this.puzzleState = next;
     await this.savePuzzleState(next);
   }
@@ -214,24 +240,42 @@ class GameStore {
     const saved = await db.puzzleState.get(DAILY);
     if (!force && saved?.puzzleId.startsWith(today)) return this.#activate(DAILY, saved);
 
-    const puzzle = { ...generatePuzzle(today, await this.#puzzleSize()), id: DAILY };
+    const puzzle = { ...generatePuzzle(today, await this.#puzzleSize()), id: DAILY, updatedAt: Date.now() };
     await this.savePuzzleState(puzzle, DAILY);
     return this.#activate(DAILY, puzzle);
   }
 
-  // A random earlier day's puzzle at the current difficulty. Played in its own
-  // slot so today's daily is kept; its wins don't count toward the streak.
-  async playRandomLevel() {
+  // A specific earlier day's puzzle (e.g. a missed day in the week view) at the
+  // current difficulty. Uses the same slot as random levels, so today's daily
+  // is kept, and its wins don't count toward the streak. With `resume`, picks
+  // up that day's saved progress if it's the level already in that slot.
+  // Today's date opens the daily instead.
+  async playLevel(dateKey, { resume = true } = {}) {
+    const today = localDateKey();
+    this.started = true;
+    if (dateKey === today) return this.playDaily();
     await this.pauseTimer();
-    const date = new Date();
-    date.setDate(date.getDate() - 1 - Math.floor(Math.random() * RANDOM_RANGE_DAYS));
+    const size = await this.#puzzleSize();
+    const saved = await db.puzzleState.get(RANDOM);
+    if (resume && saved?.puzzleId === `${dateKey}-${size}` && saved.startedOn === today) {
+      return this.#activate(RANDOM, saved);
+    }
+
     const puzzle = {
-      ...generatePuzzle(localDateKey(date), await this.#puzzleSize()),
+      ...generatePuzzle(dateKey, size),
       id: RANDOM,
-      startedOn: localDateKey(), // random levels only reopen on the day they were started
+      startedOn: today, // these levels only reopen on the day they were started
+      updatedAt: Date.now(),
     };
     await this.savePuzzleState(puzzle, RANDOM);
     return this.#activate(RANDOM, puzzle);
+  }
+
+  // A random day's puzzle from the past year, always started fresh.
+  async playRandomLevel() {
+    const date = new Date();
+    date.setDate(date.getDate() - 1 - Math.floor(Math.random() * RANDOM_RANGE_DAYS));
+    return this.playLevel(localDateKey(date), { resume: false });
   }
 
   // Restart the puzzle on screen from its original scramble, clearing moves,
@@ -239,12 +283,14 @@ class GameStore {
   async retryLevel() {
     const cur = this.puzzleState;
     if (!cur) return null;
+    this.started = true;
     await this.pauseTimer();
     const slot = this.activeSlot;
     const puzzle = {
       ...generatePuzzle(cur.puzzleId.slice(0, 10), cur.difficulty),
       id: slot,
       startedOn: cur.startedOn,
+      updatedAt: Date.now(),
     };
     await this.savePuzzleState(puzzle, slot);
     return this.#activate(slot, puzzle);
@@ -266,11 +312,12 @@ class GameStore {
     return ((await db.settings.get("settings")) ?? DEFAULT_SETTINGS).puzzleSize;
   }
 
+  // Keeps the caller's updatedAt so the stored row matches what's in memory.
   async savePuzzleState(state, slot = this.activeSlot) {
     await db.puzzleState.put({
       ...state,
       id: slot,
-      updatedAt: Date.now(),
+      updatedAt: state.updatedAt ?? Date.now(),
       dirty: true,
     });
   }
@@ -292,6 +339,7 @@ class GameStore {
     moves: cur.moves + 1,
     hints: (cur.hints ?? 0) + (hint ? 1 : 0),
     elapsedMs: this.#takeElapsed(),
+    updatedAt: Date.now(),
   };
   this.puzzleState = next;          // update the UI immediately
   await this.savePuzzleState(next); // persist

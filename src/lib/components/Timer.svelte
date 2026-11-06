@@ -24,7 +24,7 @@
   {#if hrs > 0}
     <NumberFlow value={hrs} format={pad} />:
   {/if}
-  <NumberFlow value={mins} format={pad} />:<NumberFlow value={secs} format={pad} />
+  <NumberFlow value={mins} format={hrs > 0 ? pad : undefined} />:<NumberFlow value={secs} format={pad} />
 </span>
 
 <style>
