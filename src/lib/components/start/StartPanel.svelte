@@ -48,7 +48,7 @@
     display: grid;
     place-items: center;
     width: 179px;
-    height: 64px;
+    height: 56px;
     border-radius: 68px;
     background: light-dark(var(--grey-9), var(--grey-1));
     color: light-dark(rgb(255 255 255 / 0.9), var(--grey-9));

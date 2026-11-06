@@ -5,16 +5,16 @@
     import { gameStore } from "$lib/state/GameStore.svelte";
     import chroma from "chroma-js";
     import GameControls from "./GameControls.svelte";
-    import lockDark from "$lib/assets/icons/lock-dark.svg";
-    import lockLight from "$lib/assets/icons/lock-light.svg";
+    import lockIcon from "$lib/assets/icons/lock.svg";
 
     let itemElements = $state([]);
     let boardElement;
 
     const isLocked = (pos) => gameStore.puzzleState.lockedIndexes.includes(pos);
 
-    // Dark lock on light tiles, light lock on dark ones (both from Figma).
-    const lockFor = (color) => (chroma(color).luminance() > 0.4 ? lockDark : lockLight);
+    // Fallback for browsers without CSS contrast-color(): true when a tile is
+    // light enough to need a dark lock.
+    const isLight = (color) => chroma(color).luminance() > 0.4;
 
     // Corner tiles carry the board's rounded corners, for any grid size.
     const corners = $derived.by(() => {
@@ -24,6 +24,9 @@
     });
 
     let draggables = [];
+    // Each tile waits a random 0–600ms before fading from grey to color when
+    // play starts. Picked once per board, so they don't change on re-render.
+    const colorDelays = gameStore.puzzleState.scramble.map(() => Math.round(Math.random() * 600));
 
     // Tiles only move on the playing screen.
     $effect(() => {
@@ -41,6 +44,7 @@
             edgeResistance: 0.65,
             onDragStart() {
                 if (isLocked(Number(this.target.dataset.position))) return;
+                this.target._arc?.kill(); // grabbed mid-swap: stop its arc
                 this.target.classList.add("dragging");
                 gsap.to(this.target, { scale: DRAG_SCALE, duration: 0.15, ease: "power2.out", overwrite: "auto" });
             },
@@ -78,8 +82,40 @@
     });
 
     const DRAG_SCALE = 1.2;
-    const SWAP_DURATION = 0.25;
-    const HINT_DURATION = 0.35;
+    const SWAP_DURATION = 0.32;
+    const HINT_DURATION = 0.45;
+    const ARC_BEND = 0.35; // how far paths bow out, as a share of the distance
+    const ARC_LIFT = 0.06; // extra scale at the top of the displaced tile's arc
+
+    // Tween a swatch from offset `start` home to (0, 0) along a curve instead
+    // of a straight line: a quadratic Bézier whose control point sits off to
+    // one side of the path's midpoint. Two tiles trading places get opposite
+    // offsets, so they bow out to opposite sides and pass each other.
+    function arcHome(el, start, { duration, ease, fromScale = 1, lift = 0, zIndex }) {
+        el._arc?.kill();
+        gsap.killTweensOf(el, "x,y,scale");
+        const control = { x: start.x / 2 - start.y * ARC_BEND, y: start.y / 2 + start.x * ARC_BEND };
+        gsap.set(el, { x: start.x, y: start.y, scale: fromScale, zIndex });
+        const progress = { t: 0 };
+        el._arc = gsap.to(progress, {
+            t: 1,
+            duration,
+            ease,
+            onUpdate() {
+                const t = progress.t;
+                const u = 1 - t;
+                gsap.set(el, {
+                    x: u * u * start.x + 2 * u * t * control.x,
+                    y: u * u * start.y + 2 * u * t * control.y,
+                    scale: fromScale + (1 - fromScale) * t + lift * Math.sin(Math.PI * t),
+                });
+            },
+            onComplete() {
+                gsap.set(el, { x: 0, y: 0, scale: 1, clearProps: "zIndex" });
+                el._arc = null;
+            },
+        });
+    }
 
     // Toggle a class without animating the change (flush styles in between)
     function toggleInstantly(el, cls, on) {
@@ -114,18 +150,15 @@
         const dx = a.offsetLeft - b.offsetLeft;
         const dy = a.offsetTop - b.offsetTop;
         const tween = {
-            x: 0,
-            y: 0,
-            scale: 1,
             duration: hint ? HINT_DURATION : SWAP_DURATION,
-            ease: hint ? "power2.inOut" : "power3.out",
-            overwrite: true,
-            clearProps: "zIndex",
+            ease: hint ? "power2.inOut" : "power2.out",
         };
 
-        // `to` now shows the color that came from `from` (the dragged one)
-        gsap.fromTo(b, { x: dx + drop.x, y: dy + drop.y, scale: hint ? 1.15 : lifted ? DRAG_SCALE : 1, zIndex: 30 }, { ...tween });
-        gsap.fromTo(a, { x: -dx, y: -dy, scale: hint ? 1.15 : 1, zIndex: 20 }, { ...tween });
+        // `to` now shows the color that came from `from` (the dragged one). It
+        // starts where it was dropped, usually close by, so its arc is small.
+        arcHome(b, { x: dx + drop.x, y: dy + drop.y }, { ...tween, fromScale: hint ? 1.15 : lifted ? DRAG_SCALE : 1, zIndex: 30 });
+        // The displaced color makes the long trip back, hopping slightly as it goes.
+        arcHome(a, { x: -dx, y: -dy }, { ...tween, fromScale: hint ? 1.15 : 1, lift: ARC_LIFT, zIndex: 20 });
 
         // little settle pop on tiles that just landed in place
         for (const [el, pos] of [[a, from], [b, to]]) {
@@ -188,6 +221,7 @@ async function didWin() {
     <section
         class="board"
         style="--colSize: {gameStore.puzzleState.cols}; --rowSize: {gameStore.puzzleState.rows};"
+        style:--lockIcon={`url("${lockIcon}")`}
         bind:this={boardElement}
     >
          {#each gameStore.puzzleState.scramble as cell, i}
@@ -195,12 +229,12 @@ async function didWin() {
             <div
                 class="swatch {corners[i] ?? ''}"
                 class:locked={gameStore.puzzleState.lockedIndexes.includes(i)}
-                style="--background: {color};"
+                style="--background: {color}; --colorDelay: {colorDelays[i]}ms;"
                 bind:this={itemElements[i]}
                 data-index={cell}
                 data-position={i}
             >
-                <img class="lock" src={lockFor(color)} alt="" width="15.0588" height="12.9867" />
+                <span class="lock" class:onLight={isLight(color)}></span>
             </div>
         {/each}
     </section>
@@ -226,7 +260,6 @@ async function didWin() {
         background-color: var(--surface-raised);
         box-shadow: inset 0 0 0 2px var(--surface-inset);
         filter: hue-rotate(var(--hueRotate));
-        transition: max-height var(--gentle) var(--spring-glide);
     }
 
     /* Start and win leave room for their panels under the board. */
@@ -274,7 +307,8 @@ async function didWin() {
             box-shadow,
             scale,
             background,
-            filter var(--gentle) ease,
+            /* each tile colors in after its own random delay */
+            filter 450ms ease var(--colorDelay, 0ms),
             border-radius 200ms var(--shoot-ease);
         will-change: transform;
         background-color: var(--background);
@@ -282,11 +316,28 @@ async function didWin() {
         transform: scale(1);
         border-radius: 0;
 
+        /* The Figma lock shape as a mask, so its color can come from CSS. */
         .lock {
             display: block;
+            width: 15.0588px;
+            height: 12.9867px;
+            mask: var(--lockIcon) center / contain no-repeat;
+            background-color: white;
             opacity: 0;
             transform: scale(0.5);
             transition: all 200ms var(--shoot-ease);
+        }
+
+        .lock.onLight {
+            background-color: black;
+        }
+
+        /* Black or white, whichever contrasts more with the tile. */
+        @supports (color: contrast-color(red)) {
+            .lock,
+            .lock.onLight {
+                background-color: contrast-color(var(--background));
+            }
         }
     }
 
