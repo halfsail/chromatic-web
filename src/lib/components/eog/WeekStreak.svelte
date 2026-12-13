@@ -59,7 +59,10 @@
         class="day missed"
         onclick={() => gameStore.playLevel(key)}
         aria-label="Play {label(date)}"
-      >{letter}</button>
+      >
+        <p>{letter}</p>
+
+      </button>
     {:else}
       <span class="day future" aria-label={label(date)}>{letter}</span>
     {/if}
@@ -69,21 +72,21 @@
 <style>
   .week-view {
     display: flex;
-    gap: 6px;
+    gap: .5rem;
     width: 100%;
-    height: 43px;
+    max-width: 350px;
     padding: 0 1rem;
+    align-items: center;
+    justify-content: space-evenly;
   }
 
   .day {
-    flex: 1 1 0;
-    min-width: 0;
+    aspect-ratio: 1;
+    height: 45px;
     display: grid;
     place-items: center;
     border-radius: 10px;
-    font-size: 15.4px;
-    font-weight: 500;
-    line-height: normal;
+    font-size: 1rem;
     overflow: hidden;
   }
 
