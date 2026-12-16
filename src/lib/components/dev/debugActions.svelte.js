@@ -2,7 +2,8 @@
 // +layout.svelte), so none of this ships in production builds.
 import { gameStore } from "$lib/state/GameStore.svelte";
 import { db } from "$lib/state/db.js";
-import { starRating } from "$lib/utils/puzzle.js";
+import { generatePuzzle, starRating } from "$lib/utils/puzzle.js";
+import { addDays, dayRange } from "$lib/utils/days.js";
 
 // Overwrite the on-screen puzzle's status without touching history or stats,
 // e.g. to view the end screen or get back to the board.
@@ -38,6 +39,59 @@ export async function autoWin(overPar = null) {
 export async function autoLose() {
   if (!gameStore.isPlaying) await gameStore.retryLevel();
   await gameStore.recordGameCompletion({ won: false });
+}
+
+// ---- Past days, for testing the week bar ----
+
+// Start the week bar `count` days earlier and fill the new days with wins.
+// `fill`: "won" (every day), "mixed" (about two in three) or "missed" (none).
+// Fake wins are tagged `debug` so removePastDays can take them out again. They
+// count as dailies, so they show up in the streak too.
+export async function addPastDays(count, fill) {
+  const first = gameStore.firstDay ?? gameStore.today;
+  const newFirst = addDays(first, -count);
+  const size = gameStore.settings.puzzleSize;
+  const wins = dayRange(newFirst, addDays(first, -1))
+    .filter((day) => !gameStore.wins.has(day))
+    .filter(() => fill === "won" || (fill === "mixed" && Math.random() < 0.65))
+    .map((day) => fakeWin(day, size));
+  await db.gameHistory.bulkAdd(wins);
+  await gameStore.updateSettings({
+    firstDay: newFirst,
+    debugRealFirstDay: gameStore.settings.debugRealFirstDay ?? first,
+  });
+  gameStore.firstDay = newFirst;
+}
+
+function fakeWin(day, size) {
+  const { puzzleId, keyColors, par, minMoves } = generatePuzzle(day, size);
+  const attempts = par + Math.floor(Math.random() * 7);
+  return {
+    puzzleId,
+    keyColors,
+    dateCompleted: day,
+    daily: true,
+    won: true,
+    attempts,
+    hints: 0,
+    par,
+    minMoves,
+    stars: starRating(attempts, par),
+    timeMs: 60_000 + Math.floor(Math.random() * 240_000),
+    updatedAt: Date.parse(day),
+    debug: true,
+  };
+}
+
+// Take out the fake wins and put the first day back. Real wins stay.
+export async function removePastDays() {
+  await db.gameHistory.filter((g) => g.debug).delete();
+  const first = gameStore.settings.debugRealFirstDay;
+  if (first) {
+    await gameStore.updateSettings({ firstDay: first, debugRealFirstDay: null });
+    gameStore.firstDay = first;
+  }
+  if (gameStore.selectedDay !== gameStore.today) await gameStore.selectDay(gameStore.today);
 }
 
 // ---- Save file resets ----

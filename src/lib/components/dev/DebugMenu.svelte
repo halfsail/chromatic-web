@@ -17,6 +17,7 @@
   }
   let busy = $state(false);
   let lastAction = $state("");
+  let fill = $state("mixed"); // how added past days turn out
 
   const p = $derived(gameStore.puzzleState);
   const status = $derived(p?.status ?? "playing");
@@ -110,6 +111,22 @@
         <button onclick={() => run("Random level", () => gameStore.playRandomLevel())}>Random level</button>
         <button disabled={!p} onclick={() => run("Retry", () => gameStore.retryLevel())}>Retry</button>
       </div>
+    </fieldset>
+
+    <fieldset disabled={busy}>
+      <legend>Week bar</legend>
+      <div class="segmented" role="group" aria-label="Added days are">
+        {#each ["won", "mixed", "missed"] as f}
+          <button class:active={fill === f} aria-pressed={fill === f} onclick={() => (fill = f)}>{f}</button>
+        {/each}
+      </div>
+      <div class="row">
+        {#each [1, 7, 30] as n}
+          <button onclick={() => run(`Added ${n} past day${n > 1 ? "s" : ""}`, () => debug.addPastDays(n, fill))}>+{n} day{n > 1 ? "s" : ""}</button>
+        {/each}
+        <button class="danger" onclick={() => run("Removed added days", debug.removePastDays)}>Remove added</button>
+      </div>
+      <p class="hint">Adds days before your first one, with fake wins that count toward the streak.</p>
     </fieldset>
 
     <fieldset disabled={busy}>

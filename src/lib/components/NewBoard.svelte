@@ -20,7 +20,9 @@
 
     // On the start screen the board is the playing board scaled down as a whole,
     // so tiles keep their proportions and Play only has to scale it up. It's laid
-    // out at its playing size, while `slot` takes up the space it appears to fill.
+    // out at its playing size and scaled around its center, which is the same
+    // point on both screens. `slot` ends at the scaled board's lower edge, so what
+    // comes below lines up with it.
     function fitStart() {
         if (gameStore.screen !== "start") return;
         const main = slot.parentElement;
@@ -30,7 +32,10 @@
         slot.style.setProperty("--room", `${bottom - slot.getBoundingClientRect().top - parseFloat(rowGap)}px`);
         const { height } = slot.getBoundingClientRect();
         slot.style.setProperty("--startHeight", `${height}px`);
-        slot.style.setProperty("--scale", height / container.offsetHeight);
+        // The slot is half the playing height (down to the center) plus half the
+        // scaled height, so work back from there.
+        const scale = Math.max((2 * height) / container.offsetHeight - 1, 0.1);
+        slot.style.setProperty("--scale", scale);
     }
 
     $effect(() => {
@@ -54,7 +59,8 @@
         untrack(fitStart);
         if (!before || screen === "win" || prefersReducedMotion.current) return;
         const after = container.getBoundingClientRect();
-        const at = (rect) => `translateY(${rect.top - after.top}px) scale(${rect.width / container.offsetWidth})`;
+        const center = (rect) => rect.top + rect.height / 2;
+        const at = (rect) => `translateY(${center(rect) - center(after)}px) scale(${rect.width / container.offsetWidth})`;
         if (at(before) === at(after)) return;
         const { ms, css } = untrack(() => curve(anim.screenChange.curve)); // as in sink()
         zoom = container.animate({ transform: [at(before), at(after)] }, { duration: ms, easing: css });
@@ -272,7 +278,6 @@ async function didWin() {
     
 <div
     class="slot screen-{gameStore.screen}"
-    style:--rowSize={gameStore.puzzleState.rows}
     style:--boardScale={anim.screenChange.boardScale}
     bind:this={slot}
 >
@@ -330,11 +335,11 @@ async function didWin() {
         margin: 0 auto;
     }
 
-    /* Shorter than the playing board, with room for the Play button, which hangs
-       below. --room, --scale and --startHeight are measured in fitStart(). */
+    /* Ends at the scaled board's lower edge, with room for the Play button, which
+       hangs below. The custom properties are measured in fitStart(). */
     .slot.screen-start {
         --playingHeight: min(var(--maxHeight), var(--room, 100vh) - var(--controlsHeight));
-        max-height: calc(var(--playingHeight) * var(--boardScale));
+        max-height: calc(var(--playingHeight) * (1 + var(--boardScale)) / 2);
         margin-bottom: 46px;
 
         .boardContainer {
@@ -352,7 +357,7 @@ async function didWin() {
         position: relative;
         width: 100%;
         height: 100%;
-        transform-origin: top center;
+        transform-origin: center center;
         display: grid;
         border-radius: var(--cornerRadius);
         background-color: var(--surface-raised);
@@ -404,6 +409,10 @@ async function didWin() {
             border-radius var(--tileCorners) var(--shoot-ease);
         will-change: transform;
         background-color: var(--background);
+        /* Tile edges often land between pixels, above all while the board is
+           scaled. Overlap the neighbors slightly so the dark board behind can't
+           show through as thin lines. */
+        box-shadow: 0 0 0 1px var(--background);
 
         transform: scale(1);
         border-radius: 0;

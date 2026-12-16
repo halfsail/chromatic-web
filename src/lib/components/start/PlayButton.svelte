@@ -11,11 +11,9 @@
 <button transition:sink onclick={() => gameStore.play()}>{label}</button>
 
 <style>
-  /* Sits over the board's lower edge. The overlap shrinks with the tiles so it
-     never reaches the bottom row's locks. --startHeight is the board's height on
-     the start screen, and stays put while this button animates away. */
+  /* Centered on the board's lower edge. --startHeight is where the board ends
+     on the start screen, and stays put while this button animates away. */
   button {
-    --overlap: min(23px, var(--startHeight) / 2 / var(--rowSize) - 10px);
     all: unset;
     box-sizing: border-box;
     position: absolute;
