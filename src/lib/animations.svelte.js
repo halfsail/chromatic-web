@@ -1,0 +1,90 @@
+// Every tunable animation value, in DialKit's config format so the dev panel
+// (dev/AnimationPanel.svelte) can edit them live and its Save button can write
+// them back here. Keep this a plain object: Save can't follow computed values.
+//
+// Sliders are [value, min, max, step]. All times are in seconds.
+// Components read the plain values from `anim` below, never from `dials`.
+export const dials = {
+  // Start ⇄ playing: day list, Play button and board resize move as one.
+  screenChange: {
+    _collapsed: true,
+    curve: { type: "spring", visualDuration: 0.3, bounce: 0.5 },
+    boardScale: [0.82, 0.5, 1, 0.01], // start board's size; smaller still if space is tight
+    drop: [49, 0, 160, 1], // px the leaving panels slide down
+    shrink: [0.29, 0, 0.6, 0.01],
+  },
+  // Timer and hint button popping in once the day list is mostly gone.
+  controlsIn: {
+    _collapsed: true,
+    curve: { type: "easing", duration: 0.42, ease: [0.34, 1.56, 0.64, 1] },
+    delay: [0.16, 0, 1, 0.01],
+    startScale: [0.8, 0, 1, 0.01],
+  },
+  // Tiles going from grey to color. Each waits a random time up to `stagger`.
+  colorIn: {
+    _collapsed: true,
+    duration: [0.45, 0, 2, 0.01],
+    stagger: [0.6, 0, 2, 0.01],
+  },
+  drag: {
+    _collapsed: true,
+    scale: [1.2, 1, 1.6, 0.01],
+    pickUp: { type: "easing", duration: 0.15, ease: [0.33, 1, 0.67, 1] },
+    missedDrop: { type: "easing", duration: 0.32, ease: [0.25, 1, 0.5, 1] },
+  },
+  swap: {
+    _collapsed: true,
+    curve: { type: "easing", duration: 0.32, ease: [0.33, 1, 0.67, 1] },
+    bend: [0.35, -1, 1, 0.01], // how far paths bow out, as a share of the distance
+    lift: [0.06, 0, 0.5, 0.01], // extra scale at the top of the displaced tile's arc
+  },
+  hint: {
+    _collapsed: true,
+    curve: { type: "easing", duration: 0.45, ease: [0.65, 0, 0.35, 1] },
+    startScale: [1.15, 1, 1.6, 0.01],
+  },
+  // The pop when a tile lands in its correct place.
+  settle: {
+    _collapsed: true,
+    scale: [1.08, 1, 1.5, 0.01],
+    duration: [0.12, 0.02, 0.6, 0.01], // each way
+  },
+  tile: {
+    _collapsed: true,
+    corners: [0.2, 0, 1, 0.01], // corners rounding while dragged
+    lock: [0.2, 0, 1, 0.01],
+    boardFade: [0.35, 0, 2, 0.01], // board dimming on a win
+  },
+  // Buttons and hover states, as the --fast, --slow and --shoot-ease variables.
+  interface: {
+    _collapsed: true,
+    fast: [0.15, 0, 1, 0.01],
+    slow: [0.55, 0, 2, 0.01],
+    hoverCurve: {
+      type: "select",
+      options: [
+        { value: "shoot", label: "Shoot ease" },
+        { value: "custom", label: "Custom" },
+      ],
+      default: "shoot",
+    },
+    customCurve: { type: "easing", duration: 0.55, ease: [0.68, -0.55, 0.27, 1.55] }, // only its shape is used
+  },
+};
+
+// The values alone: sliders lose their range, selects become their default.
+function valuesOf(config) {
+  const entries = Object.entries(config).filter(([key]) => key !== "_collapsed");
+  return Object.fromEntries(
+    entries.map(([key, entry]) => {
+      if (Array.isArray(entry)) return [key, entry[0]];
+      if (entry.type === "select") return [key, entry.default];
+      return [key, entry.type ? { ...entry } : valuesOf(entry)];
+    }),
+  );
+}
+
+export const anim = $state(valuesOf(dials));
+
+// Used by the dev panel: show tuned values, or with none go back to the code's.
+export const tune = (values = valuesOf(dials)) => Object.assign(anim, values);

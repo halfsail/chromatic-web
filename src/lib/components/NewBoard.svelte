@@ -1,9 +1,13 @@
 <script>
     import { gsap } from "gsap";
     import { Draggable } from "gsap/Draggable";
-    import { onMount, tick } from "svelte";
+    import { onMount, tick, untrack } from "svelte";
+    import { dev } from "$app/environment";
     import { gameStore } from "$lib/state/GameStore.svelte";
     import chroma from "chroma-js";
+    import { prefersReducedMotion } from "svelte/motion";
+    import { anim } from "$lib/animations.svelte.js";
+    import { curve } from "$lib/utils/curves.js";
     import GameControls from "./GameControls.svelte";
     import PlayButton from "./start/PlayButton.svelte";
     import FirstGoal from "./start/FirstGoal.svelte";
@@ -11,6 +15,50 @@
 
     let itemElements = $state([]);
     let boardElement;
+    let slot;
+    let container;
+
+    // On the start screen the board is the playing board scaled down as a whole,
+    // so tiles keep their proportions and Play only has to scale it up. It's laid
+    // out at its playing size, while `slot` takes up the space it appears to fill.
+    function fitStart() {
+        if (gameStore.screen !== "start") return;
+        const main = slot.parentElement;
+        const { paddingBottom, rowGap } = getComputedStyle(main);
+        const bottom = main.getBoundingClientRect().bottom - parseFloat(paddingBottom);
+        // Space for the board and the controls below it once playing.
+        slot.style.setProperty("--room", `${bottom - slot.getBoundingClientRect().top - parseFloat(rowGap)}px`);
+        const { height } = slot.getBoundingClientRect();
+        slot.style.setProperty("--startHeight", `${height}px`);
+        slot.style.setProperty("--scale", height / container.offsetHeight);
+    }
+
+    $effect(() => {
+        const observer = new ResizeObserver(fitStart);
+        observer.observe(slot);
+        observer.observe(slot.parentElement);
+        return () => observer.disconnect();
+    });
+
+    // Animate between the two sizes: note where the board is before the DOM
+    // updates, then scale from there. Interrupting picks up mid-way.
+    let before;
+    let zoom;
+    $effect.pre(() => {
+        gameStore.screen;
+        before = container?.getBoundingClientRect();
+    });
+    $effect(() => {
+        const { screen } = gameStore;
+        zoom?.cancel(); // so the board is measured where it settles
+        untrack(fitStart);
+        if (!before || screen === "win" || prefersReducedMotion.current) return;
+        const after = container.getBoundingClientRect();
+        const at = (rect) => `translateY(${rect.top - after.top}px) scale(${rect.width / container.offsetWidth})`;
+        if (at(before) === at(after)) return;
+        const { ms, css } = untrack(() => curve(anim.screenChange.curve)); // as in sink()
+        zoom = container.animate({ transform: [at(before), at(after)] }, { duration: ms, easing: css });
+    });
 
     const isLocked = (pos) => gameStore.puzzleState.lockedIndexes.includes(pos);
 
@@ -25,22 +73,16 @@
         return { [0]: "tl", [cols - 1]: "tr", [last - cols + 1]: "bl", [last]: "br" };
     });
 
-    let draggables = [];
-    // Each tile waits a random 0–600ms before fading from grey to color when
-    // play starts. Picked once per board, so they don't change on re-render.
-    const colorDelays = gameStore.puzzleState.scramble.map(() => Math.round(Math.random() * 600));
-
-    // Tiles only move on the playing screen.
-    $effect(() => {
-        const playing = gameStore.screen === "playing";
-        draggables.forEach((d) => (playing ? d.enable() : d.disable()));
-    });
+    // Each tile waits a random share of the stagger time before fading from grey
+    // to color when play starts. Picked once per board, so they don't change on
+    // re-render.
+    const colorDelays = gameStore.puzzleState.scramble.map(() => Math.random());
 
     onMount(() => {
         setLevelColors()
         gsap.registerPlugin(Draggable);
 
-        const instances = (draggables = Draggable.create(itemElements, {
+        const instances = Draggable.create(itemElements, {
             type: "x,y",
             bounds: boardElement,
             edgeResistance: 0.65,
@@ -48,7 +90,8 @@
                 if (isLocked(Number(this.target.dataset.position))) return;
                 this.target._arc?.kill(); // grabbed mid-swap: stop its arc
                 this.target.classList.add("dragging");
-                gsap.to(this.target, { scale: DRAG_SCALE, duration: 0.15, ease: "power2.out", overwrite: "auto" });
+                const { seconds, ease } = curve(anim.drag.pickUp);
+                gsap.to(this.target, { scale: anim.drag.scale, duration: seconds, ease, overwrite: "auto" });
             },
             onDragEnd() {
                 // POSITION in the grid (not the color value)
@@ -68,26 +111,35 @@
                 if (!targetEl) {
                     // no target: glide back home (corners ease back via CSS)
                     this.target.classList.remove("dragging");
+                    const { seconds, ease } = curve(anim.drag.missedDrop);
                     gsap.fromTo(
                         this.target,
-                        { ...drop, scale: lifted ? DRAG_SCALE : 1 },
-                        { x: 0, y: 0, scale: 1, duration: SWAP_DURATION, ease: "power3.out", overwrite: true },
+                        { ...drop, scale: lifted ? anim.drag.scale : 1 },
+                        { x: 0, y: 0, scale: 1, duration: seconds, ease, overwrite: true },
                     );
                     return;
                 }
                 swapColors(from, Number(targetEl.dataset.position), { drop, lifted });
             },
-        }));
-        if (gameStore.screen !== "playing") instances.forEach((d) => d.disable());
+        });
 
-        return () => instances.forEach((d) => d.kill());
+        if (dev) window.addEventListener("debug:animate", preview);
+
+        return () => {
+            instances.forEach((d) => d.kill());
+            if (dev) window.removeEventListener("debug:animate", preview);
+        };
     });
 
-    const DRAG_SCALE = 1.2;
-    const SWAP_DURATION = 0.32;
-    const HINT_DURATION = 0.45;
-    const ARC_BEND = 0.35; // how far paths bow out, as a share of the distance
-    const ARC_LIFT = 0.06; // extra scale at the top of the displaced tile's arc
+    // Dev only: play a move on two random loose tiles for the animation panel,
+    // without changing the puzzle.
+    function preview({ detail: name }) {
+        const loose = itemElements.map((_, i) => i).filter((i) => !isLocked(i));
+        const [from, to] = gsap.utils.shuffle(loose);
+        if (to === undefined) return;
+        if (name === "settle") [from, to].forEach((i) => settle(itemElements[i]));
+        else animateSwap(from, to, { hint: name === "hint" });
+    }
 
     // Tween a swatch from offset `start` home to (0, 0) along a curve instead
     // of a straight line: a quadratic Bézier whose control point sits off to
@@ -96,7 +148,8 @@
     function arcHome(el, start, { duration, ease, fromScale = 1, lift = 0, zIndex }) {
         el._arc?.kill();
         gsap.killTweensOf(el, "x,y,scale");
-        const control = { x: start.x / 2 - start.y * ARC_BEND, y: start.y / 2 + start.x * ARC_BEND };
+        const { bend } = anim.swap;
+        const control = { x: start.x / 2 - start.y * bend, y: start.y / 2 + start.x * bend };
         gsap.set(el, { x: start.x, y: start.y, scale: fromScale, zIndex });
         const progress = { t: 0 };
         el._arc = gsap.to(progress, {
@@ -151,23 +204,24 @@
 
         const dx = a.offsetLeft - b.offsetLeft;
         const dy = a.offsetTop - b.offsetTop;
-        const tween = {
-            duration: hint ? HINT_DURATION : SWAP_DURATION,
-            ease: hint ? "power2.inOut" : "power2.out",
-        };
+        const { seconds, ease } = curve(hint ? anim.hint.curve : anim.swap.curve);
+        const tween = { duration: seconds, ease };
 
         // `to` now shows the color that came from `from` (the dragged one). It
         // starts where it was dropped, usually close by, so its arc is small.
-        arcHome(b, { x: dx + drop.x, y: dy + drop.y }, { ...tween, fromScale: hint ? 1.15 : lifted ? DRAG_SCALE : 1, zIndex: 30 });
+        arcHome(b, { x: dx + drop.x, y: dy + drop.y }, { ...tween, fromScale: hint ? anim.hint.startScale : lifted ? anim.drag.scale : 1, zIndex: 30 });
         // The displaced color makes the long trip back, hopping slightly as it goes.
-        arcHome(a, { x: -dx, y: -dy }, { ...tween, fromScale: hint ? 1.15 : 1, lift: ARC_LIFT, zIndex: 20 });
+        arcHome(a, { x: -dx, y: -dy }, { ...tween, fromScale: hint ? anim.hint.startScale : 1, lift: anim.swap.lift, zIndex: 20 });
 
         // little settle pop on tiles that just landed in place
         for (const [el, pos] of [[a, from], [b, to]]) {
-            if (isLocked(pos)) {
-                gsap.fromTo(el, { scale: 1 }, { scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, ease: "power1.out", delay: tween.duration });
-            }
+            if (isLocked(pos)) settle(el, tween.duration);
         }
+    }
+
+    function settle(el, delay = 0) {
+        const { scale, duration } = anim.settle;
+        gsap.fromTo(el, { scale: 1 }, { scale, duration, yoyo: true, repeat: 1, ease: "power1.out", delay });
     }
 
     async function swapColors(from, to, animation = {}) {
@@ -216,10 +270,21 @@ async function didWin() {
     }
 </script>
     
+<div
+    class="slot screen-{gameStore.screen}"
+    style:--rowSize={gameStore.puzzleState.rows}
+    style:--boardScale={anim.screenChange.boardScale}
+    bind:this={slot}
+>
 <section
+    bind:this={container}
     class:complete={gameStore.isWon}
     class="boardContainer screen-{gameStore.screen}"
     style="--colSize: {gameStore.puzzleState.cols}; --rowSize: {gameStore.puzzleState.rows};"
+    style:--colorIn="{anim.colorIn.duration}s"
+    style:--tileCorners="{anim.tile.corners}s"
+    style:--tileLock="{anim.tile.lock}s"
+    style:--boardFade="{anim.tile.boardFade}s"
 >
     <section
         class="board"
@@ -231,7 +296,7 @@ async function didWin() {
             <div
                 class="swatch {corners[i] ?? ''}"
                 class:locked={gameStore.puzzleState.lockedIndexes.includes(i)}
-                style="--background: {color}; --colorDelay: {colorDelays[i]}ms;"
+                style="--background: {color}; --colorDelay: {colorDelays[i] * anim.colorIn.stagger}s;"
                 bind:this={itemElements[i]}
                 data-index={cell}
                 data-position={i}
@@ -240,10 +305,11 @@ async function didWin() {
             </div>
         {/each}
     </section>
-    {#if gameStore.screen === "start"}
-    <PlayButton />
-    {/if}
 </section>
+{#if gameStore.screen === "start"}
+<PlayButton />
+{/if}
+</div>
 
 {#if gameStore.isTutorial && gameStore.puzzleState.moves === 0}
 <FirstGoal />
@@ -253,30 +319,45 @@ async function didWin() {
 
 
 <style>
-    .boardContainer {
-        --cornerRadius: var(--rad-board);
+    .slot {
+        --maxHeight: 555px;
         position: relative;
         width: 100%;
         max-width: 341px;
         flex: 1 1 0;
         min-height: 0;
-        max-height: 555px;
+        max-height: var(--maxHeight);
+        margin: 0 auto;
+    }
+
+    /* Shorter than the playing board, with room for the Play button, which hangs
+       below. --room, --scale and --startHeight are measured in fitStart(). */
+    .slot.screen-start {
+        --playingHeight: min(var(--maxHeight), var(--room, 100vh) - var(--controlsHeight));
+        max-height: calc(var(--playingHeight) * var(--boardScale));
+        margin-bottom: 46px;
+
+        .boardContainer {
+            height: var(--playingHeight);
+            transform: scale(var(--scale, 1));
+        }
+    }
+
+    .slot.screen-win {
+        --maxHeight: 487px;
+    }
+
+    .boardContainer {
+        --cornerRadius: var(--rad-board);
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-origin: top center;
         display: grid;
         border-radius: var(--cornerRadius);
-        margin: 0 auto;
         background-color: var(--surface-raised);
         box-shadow: inset 0 0 0 2px var(--surface-inset);
         filter: hue-rotate(var(--hueRotate));
-    }
-
-    /* The Play button hangs below the board, sized against it (see PlayButton). */
-    .boardContainer.screen-start {
-        container-type: size;
-        margin-bottom: 46px;
-    }
-
-    .boardContainer.complete {
-        max-height: 487px;
     }
 
     .boardContainer.complete {
@@ -302,7 +383,7 @@ async function didWin() {
         grid-row: 1/-1;
         border-radius: var(--cornerRadius);
         transform: scaleY(1);
-        transition: opacity 350ms ease-in-out;
+        transition: opacity var(--boardFade) ease-in-out;
 
         @starting-style {
             transform: scaleY(0);
@@ -319,8 +400,8 @@ async function didWin() {
             scale,
             background,
             /* each tile colors in after its own random delay */
-            filter 450ms ease var(--colorDelay, 0ms),
-            border-radius 200ms var(--shoot-ease);
+            filter var(--colorIn) ease var(--colorDelay, 0s),
+            border-radius var(--tileCorners) var(--shoot-ease);
         will-change: transform;
         background-color: var(--background);
 
@@ -336,7 +417,7 @@ async function didWin() {
             background-color: white;
             opacity: 0;
             transform: scale(0.5);
-            transition: all 200ms var(--shoot-ease);
+            transition: all var(--tileLock) var(--shoot-ease);
         }
 
         .lock.onLight {
@@ -350,6 +431,13 @@ async function didWin() {
                 background-color: contrast-color(var(--background));
             }
         }
+    }
+
+    /* Tiles only move on the playing screen. Done here rather than by switching
+       the draggables off and on: enabling a whole board takes long enough to
+       stall the Play animation. */
+    .boardContainer:not(.screen-playing) .swatch {
+        pointer-events: none;
     }
 
     /* Start screen: a grey preview of the puzzle with only the locked tiles in

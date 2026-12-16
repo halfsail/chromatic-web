@@ -3,10 +3,28 @@
   import { gameStore } from "$lib/state/GameStore.svelte";
   import { keyColorsForPuzzle } from "$lib/utils/puzzle.js";
   import { dayRange, formatDay, timeToNextDay } from "$lib/utils/days.js";
+  import { sink } from "$lib/utils/transitions.js";
   import crownIcon from "$lib/assets/icons/crown.svg";
   import clockIcon from "$lib/assets/icons/clock-large.svg";
 
   let scroller;
+
+  // Pressing Play swaps this list for the game controls. While it animates away
+  // it's taken out of the layout, pinned where it last sat, so the controls can
+  // move in underneath without pushing it. Svelte pauses effects and state
+  // updates here once the list is leaving, so the page calls `measure` just
+  // before that, and the styles are set directly on the element.
+  let restTop = 0;
+  export const measure = () => (restTop = scroller.offsetTop);
+  const unpin = () => scroller.removeAttribute("style");
+  const pin = () =>
+    Object.assign(scroller.style, {
+      position: "absolute",
+      top: `${restTop}px`,
+      insetInline: "0",
+      margin: "0",
+      pointerEvents: "none",
+    });
 
   // One tile per day, from the player's first day to today.
   const days = $derived(
@@ -41,7 +59,15 @@
   });
 </script>
 
-<div class="dayList" role="group" aria-label="Puzzles by day" bind:this={scroller}>
+<div
+  class="dayList"
+  role="group"
+  aria-label="Puzzles by day"
+  bind:this={scroller}
+  transition:sink
+  onoutrostart={pin}
+  onintrostart={unpin}
+>
   <div class="row">
     {#each days as day (day.key)}
       <button

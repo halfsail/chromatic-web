@@ -2,14 +2,33 @@
     import { gameStore } from "$lib/state/GameStore.svelte";
     import Timer from "./Timer.svelte";
     import NumberFlow from "@number-flow/svelte";
+    import { scale } from "svelte/transition";
+    import { prefersReducedMotion } from "svelte/motion";
+    import { anim } from "$lib/animations.svelte.js";
+    import { curve } from "$lib/utils/curves.js";
     import hintIcon from "$lib/assets/icons/hint.svg";
     let { getHint } = $props();
 
     const movesLeft = $derived(Math.max((gameStore.puzzleState.par + 5) - gameStore.puzzleState.moves, 0));
+
+    function popIn(node) {
+        const { curve: transition, delay, startScale } = anim.controlsIn;
+        const { ms, ease } = curve(transition);
+        return scale(node, {
+            start: prefersReducedMotion.current ? 1 : startScale,
+            duration: ms,
+            delay: delay * 1000,
+            easing: ease,
+        });
+    }
 </script>
 
 {#if gameStore.puzzleState.status !== 'won'}
-<section class="controlContainer">
+<!-- Waits for the day list to be mostly out of the way (see DayList). -->
+<section
+    class="controlContainer"
+    in:popIn|global
+>
     {#if gameStore.settings.relaxedMode === false}
     <div class="col">
         <p class="timer"><Timer /></p>
@@ -32,6 +51,7 @@
     .controlContainer {
         width: 100%;
         max-width: 300px;
+        height: var(--controlsHeight);
         margin: 0 auto;
         padding: 1rem 0.5rem;
         display: flex;

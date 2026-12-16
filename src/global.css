@@ -40,12 +40,12 @@
 
   /* easeing */
   --gentle: 750ms;
-  --slow: 550ms;
-  --fast: 150ms;
+  /* --fast and --slow come from $lib/animations.svelte.js, set in +layout.svelte */
 
   /* global padding */
   --topBottomPadding: 1rem;
   --sidePadding: 1.5rem;
+  --controlsHeight: calc(56px + 2rem); /* panel under the board while playing */
   --boardGaps: 1.625rem; /* 26px between header, board and panels */
 
   /* gradient */

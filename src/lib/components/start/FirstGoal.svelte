@@ -19,7 +19,7 @@
 
 <style>
   .goal {
-    height: 88px; /* GameControls: 56px button + 2 × 1rem */
+    height: var(--controlsHeight);
     display: flex;
     flex-direction: column;
     align-items: center;

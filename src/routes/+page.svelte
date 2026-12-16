@@ -7,6 +7,13 @@ import Header from '$lib/components/Header.svelte';
 import DayList from '$lib/components/start/DayList.svelte';
 import EOG from '$lib/components/eog/EOG.svelte';
 
+  // Note where the day list sits before Play changes the layout, so it can
+  // animate away from there. Pre-effects run ahead of the DOM update.
+  let dayList;
+  $effect.pre(() => {
+    if (gameStore.screen === "playing") dayList?.measure();
+  });
+
   onMount(async () => {
     gameStore.init();
     await gameStore.startNewPuzzle();
@@ -31,7 +38,7 @@ import EOG from '$lib/components/eog/EOG.svelte';
   <EOG />
 {/if}
 {#if gameStore.screen !== "playing"}
-  <DayList />
+  <DayList bind:this={dayList} />
 {/if}
 {:else}
   <p>Loading…</p>
@@ -41,6 +48,7 @@ import EOG from '$lib/components/eog/EOG.svelte';
 
 <style>
     main {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;

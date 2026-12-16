@@ -2,9 +2,19 @@
   // Dev-only debug menu, toggled with Cmd+K (Ctrl+K on Windows/Linux).
   // Mounted from +layout.svelte only when `dev` is true.
   import { gameStore } from "$lib/state/GameStore.svelte";
+  import AnimationPanel from "./AnimationPanel.svelte";
   import * as debug from "./debugActions.svelte.js";
 
   let open = $state(false);
+
+  // DialKit panel for tuning animations. Stays open across reloads.
+  const PANEL_KEY = "debug:animationPanel";
+  let tuning = $state(localStorage.getItem(PANEL_KEY) === "true");
+  function toggleTuning() {
+    tuning = !tuning;
+    localStorage.setItem(PANEL_KEY, tuning);
+    open = false;
+  }
   let busy = $state(false);
   let lastAction = $state("");
 
@@ -37,6 +47,10 @@
 </script>
 
 <svelte:window onkeydown={onKeydown} />
+
+{#if tuning}
+  <AnimationPanel />
+{/if}
 
 {#if open}
   <div class="backdrop" onclick={() => (open = false)} role="presentation"></div>
@@ -79,6 +93,14 @@
           <button title="Finish at par + {overPar}" onclick={() => run(`Win ${stars}★`, () => debug.autoWin(overPar))}>{stars}★</button>
         {/each}
       </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Animations</legend>
+      <div class="row">
+        <button class:active={tuning} onclick={toggleTuning}>{tuning ? "Close" : "Open"} animation panel</button>
+      </div>
+      <p class="hint">Closing it goes back to the saved values.</p>
     </fieldset>
 
     <fieldset disabled={busy}>
