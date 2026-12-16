@@ -1,9 +1,15 @@
 <script>
   import { gameStore } from "$lib/state/GameStore.svelte";
   import { starRating } from "$lib/utils/puzzle.js";
+  import { formatDay } from "$lib/utils/days.js";
+  import { sink } from "$lib/utils/transitions.js";
+  import starIcon from "$lib/assets/icons/star.svg";
   import clockIcon from "$lib/assets/icons/clock.svg";
   import movesIcon from "$lib/assets/icons/moves.svg";
   import hintIcon from "$lib/assets/icons/hint-small.svg";
+  import shareIcon from "$lib/assets/icons/share.svg";
+
+  const STARS = 5;
 
   // Wins saved before ratings existed have no `stars`, so work it out from moves.
   const rating = $derived(
@@ -28,10 +34,10 @@
     { label: "Hints", icon: hintIcon, value: hints, w: 11.9592, h: 11.9591 },
   ]);
 
-  // Save the solved gradient as an image: paint one pixel per tile, then let
-  // the browser's smoothing blend them as it scales up.
-  function downloadGradient() {
-    const { cols, rows, palette, puzzleId } = gameStore.puzzleState;
+  // The solved gradient as an image: paint one pixel per tile, then let the
+  // browser's smoothing blend them as it scales up.
+  function gradientImage() {
+    const { cols, rows, palette } = gameStore.puzzleState;
     const tiny = document.createElement("canvas");
     tiny.width = cols;
     tiny.height = rows;
@@ -49,45 +55,51 @@
     ctx.imageSmoothingQuality = "high";
     // Sample from pixel centers so the corner colors reach the image edges.
     ctx.drawImage(tiny, 0.5, 0.5, cols - 1, rows - 1, 0, 0, out.width, out.height);
+    return new Promise((resolve) => out.toBlob(resolve, "image/png"));
+  }
 
-    out.toBlob((blob) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `chromatic-${puzzleId.slice(0, 10)}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }, "image/png");
+  // Opens the device's share sheet, or downloads the image where there isn't one.
+  async function share() {
+    const day = gameStore.selectedDay;
+    const title = `Chromatic ${formatDay(day, { month: "long", day: "numeric" })}`;
+    const file = new File([await gradientImage()], `chromatic-${day}.png`, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title });
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return; // closed the share sheet
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 </script>
 
-<section class="eog">
-  <div class="starRow" role="img" aria-label="{rating} out of 5 stars">
-    {#each Array(rating) as _}
-      <svg class="star" width="34" height="32" viewBox="0 0 34 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M14.6446 1.04315C15.5979 -0.347825 17.6507 -0.347824 18.604 1.04315L22.9131 7.33069C23.2252 7.78604 23.6847 8.11989 24.2142 8.27598L31.5256 10.4312C33.1431 10.9081 33.7774 12.8604 32.7491 14.1968L28.1009 20.238C27.7643 20.6755 27.5888 21.2157 27.604 21.7675L27.8135 29.3871C27.8599 31.0728 26.1991 32.2794 24.6103 31.7144L17.4284 29.1605C16.9083 28.9755 16.3403 28.9755 15.8202 29.1605L8.63832 31.7144C7.0495 32.2794 5.38876 31.0728 5.43512 29.3871L5.64468 21.7675C5.65986 21.2157 5.48434 20.6755 5.14771 20.238L0.499502 14.1968C-0.528808 12.8604 0.10554 10.908 1.72302 10.4312L9.03442 8.27598C9.56392 8.11989 10.0234 7.78604 10.3355 7.33069L14.6446 1.04315Z" />
-      </svg>
-    {/each}
+<section class="eog" transition:sink>
+  <div class="result">
+    <div class="stars" role="img" aria-label="{rating} out of {STARS} stars" style:--star={`url("${starIcon}")`}>
+      {#each { length: STARS }, i}
+        <span class="star" class:filled={i < rating}></span>
+      {/each}
+    </div>
+    <button class="share" aria-label="Share" onclick={share}>
+      <img src={shareIcon} alt="" width="16.2" height="18.6" />
+    </button>
   </div>
 
-  <div class="stats">
+  <dl class="stats">
     {#each stats as stat (stat.label)}
       <div class="stat">
-        <div class="statLabel">
-          <span class="statIcon"><img src={stat.icon} alt="" width={stat.w} height={stat.h} /></span>
-          <span>{stat.label}</span>
-        </div>
-        <p class="statValue">{stat.value}</p>
+        <dt><span class="icon"><img src={stat.icon} alt="" width={stat.w} height={stat.h} /></span>{stat.label}</dt>
+        <dd>{stat.value}</dd>
       </div>
     {/each}
-  </div>
-
-  <div class="links">
-    <button onclick={() => gameStore.playRandomLevel()}>Play Random Level</button>
-    <!-- Archive opens in the menu state, which isn't built yet. -->
-    <button>Archive</button>
-    <button onclick={downloadGradient}>Download</button>
-  </div>
+  </dl>
 </section>
 
 <style>
@@ -96,24 +108,56 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--boardGaps);
-    flex-shrink: 0;
+    gap: 14px;
   }
 
-  .starRow {
-    display: flex;
-    justify-content: center;
-    gap: 1rem;
-    height: 38.4px;
+  /* Equal side columns keep the stars centered with Share at the edge. */
+  .result {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
   }
 
-  .star {
-    width: 34px;
-    height: 32px;
+  .stars {
+    grid-column: 2;
+    display: flex;
+    gap: 8px;
+  }
 
-    path {
-      fill: #4bc689;
+  .star {
+    width: 29px;
+    height: 28px;
+    mask: var(--star) center / contain no-repeat;
+    background-color: light-dark(#d3dce6, var(--grey-7));
+
+    &.filled {
+      background-color: #f2b705;
+    }
+  }
+
+  .share {
+    all: unset;
+    box-sizing: border-box;
+    justify-self: end;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid light-dark(#eaebec, var(--grey-7));
+    border-radius: var(--rad-round);
+    cursor: pointer;
+    transition: background-color var(--fast) ease, transform var(--fast) ease;
+
+    img {
+      display: block;
+    }
+    &:active {
+      transform: scale(0.9);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--text-color-primary);
+      outline-offset: 2px;
     }
   }
 
@@ -121,8 +165,8 @@
     display: flex;
     gap: 46px;
     width: 100%;
-    max-width: 321px;
-    padding: 0.5rem 1.5rem;
+    max-width: 265px;
+    margin: 0;
   }
 
   .stat {
@@ -130,67 +174,43 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4.8px;
+    gap: 5px;
+    line-height: normal;
+    white-space: nowrap;
   }
 
-  .statLabel {
+  dt {
     display: flex;
     align-items: center;
     gap: 3px;
-    font-size: var(--font-md);
-    font-weight: 500;
-    line-height: normal;
+    font-size: var(--font-sm);
     color: var(--text-color-secondary);
   }
 
-  .statIcon {
+  .icon {
     display: grid;
     place-items: center;
     width: 14px;
     height: 14px;
-
-    img {
-      display: block;
-    }
   }
 
-  .statValue {
+  dd {
+    margin: 0;
     font-size: var(--font-xl);
     font-weight: 700;
-    line-height: normal;
+    font-variant-numeric: tabular-nums;
     color: var(--text-color-primary);
   }
 
-  .links {
-    display: flex;
-    justify-content: center;
-    gap: 2rem;
-    opacity: 0.8;
-    white-space: nowrap;
-
-    button {
-      all: unset;
-      cursor: pointer;
-      font-size: var(--font-sm);
-      font-weight: 500;
-      line-height: normal;
-      color: var(--text-color-primary);
-      transition: opacity var(--fast) ease;
-
-      &:active {
-        opacity: 0.6;
-      }
-      &:focus-visible {
-        outline: 2px solid var(--text-color-primary);
-        outline-offset: 2px;
-      }
+  @media (prefers-color-scheme: dark) {
+    .share img {
+      filter: brightness(0) invert(1);
     }
   }
 
   @media (hover: hover) {
-    .links button:hover {
-      text-decoration: underline;
-      text-underline-offset: 3px;
+    .share:hover {
+      background-color: var(--surface-inset);
     }
   }
 </style>

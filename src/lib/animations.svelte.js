@@ -5,13 +5,29 @@
 // Sliders are [value, min, max, step]. All times are in seconds.
 // Components read the plain values from `anim` below, never from `dials`.
 export const dials = {
-  // Start ⇄ playing: day list, Play button and board resize move as one.
+  // Everything that moves between the start, playing and win screens, as one.
   screenChange: {
     _collapsed: true,
     curve: { type: "spring", visualDuration: 0.3, bounce: 0.5 },
-    boardScale: [0.82, 0.5, 1, 0.01], // start board's size; smaller still if space is tight
+    boardScale: [0.78, 0.5, 1, 0.01], // board's size off the playing screen; smaller still if space is tight
     drop: [49, 0, 160, 1], // px the leaving panels slide down
     shrink: [0.29, 0, 0.6, 0.01],
+  },
+  // The finished board on the win screen: a tilted card with a glow.
+  winCard: {
+    _collapsed: true,
+    tilt: [-2.5, -15, 15, 0.5], // degrees
+    glow: [0.2, 0, 1, 0.01],
+  },
+  // Picking another day: the old board slides aside, then tucks in behind the new
+  // one as that comes to the top, like moving a card to the bottom of a deck.
+  dayChange: {
+    _collapsed: true,
+    slideOut: { type: "easing", duration: 0.22, ease: [0.33, 1, 0.68, 1] },
+    tuckIn: { type: "easing", duration: 0.38, ease: [0.34, 1.3, 0.64, 1] },
+    distance: [0.45, 0, 1.2, 0.01], // as a share of the board's width
+    tilt: [5, 0, 30, 0.5], // degrees, at the far end of the slide
+    behindScale: [0.92, 0.5, 1, 0.01], // size of whichever card is underneath
   },
   // Timer and hint button popping in once the day list is mostly gone.
   controlsIn: {

@@ -187,6 +187,13 @@ p {
   }
 }
 
+/* Phones with a short viewport: give the board the room instead */
+@media (height <= 640px) {
+  :root {
+    --boardGaps: 1rem;
+  }
+}
+
 @media (height <= 375px) {
   html,
   body {

@@ -1,15 +1,14 @@
 <script>
     import { gameStore } from "$lib/state/GameStore.svelte";
     import { formatDay } from "$lib/utils/days.js";
-    import settingsIcon from "$lib/assets/icons/settings.svg";
+    import menuIcon from "$lib/assets/icons/menu.svg";
     import backIcon from "$lib/assets/icons/back.svg";
     import laurelIcon from "$lib/assets/icons/laurel.svg";
 
-    const onStart = $derived(gameStore.screen === "start");
     // A first-time player has no start screen to go back to yet.
     const canGoBack = $derived(gameStore.screen === "playing" && !gameStore.isTutorial);
-    const longDate = $derived(
-        formatDay(gameStore.selectedDay, { month: "long", day: "numeric", year: "numeric" }),
+    const date = $derived(
+        formatDay(gameStore.selectedDay, { month: "short", day: "numeric", year: "numeric" }),
     );
 </script>
 
@@ -19,17 +18,13 @@
             <img class="icon" src={backIcon} alt="" width="24" height="24" />
         </button>
     {:else}
-        <!-- Opens the settings screen, which isn't built yet. -->
-        <button class="iconBtn" aria-label="Settings">
-            <img class="icon" src={settingsIcon} alt="" width="21.5" height="19.5" />
+        <!-- Opens the menu, which isn't built yet. -->
+        <button class="iconBtn" aria-label="Menu">
+            <img class="icon" src={menuIcon} alt="" width="17.5" height="15.5" />
         </button>
     {/if}
 
-    <!-- The start screen's Play button already carries the date. -->
-    <div class="content">
-        <h1 class:large={onStart}>Chromatic</h1>
-        {#if !onStart}<p>{longDate}</p>{/if}
-    </div>
+    <h1>Chromatic</h1>
 
     {#if !gameStore.isTutorial}
         <div class="streak" role="img" aria-label="{gameStore.streak} day streak">
@@ -40,45 +35,35 @@
             {gameStore.streak}
         </div>
     {/if}
+
+    <p>{date}</p>
 </nav>
 
 <style>
     /* Equal side columns keep the title centered whatever the streak's width. */
     nav {
         width: 100%;
-        min-height: 50px;
+        grid-template-rows: 50px auto;
         display: grid;
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
         flex-shrink: 0;
     }
 
-    .content {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 5px;
-        text-align: center;
-    }
-
     h1 {
+        grid-column: 2;
         margin: 0;
-        font-size: var(--font-xl);
-        font-weight: 600;
+        font-size: var(--font-2xl);
+        font-weight: 500;
         line-height: normal;
-        letter-spacing: 0;
+        letter-spacing: -0.02em;
         color: var(--text-color-primary);
-
-        &.large {
-            font-size: var(--font-2xl);
-            font-weight: 500;
-            letter-spacing: -0.02em;
-        }
     }
 
     p {
-        font-size: var(--font-md);
-        line-height: normal;
+        grid-area: 2 / 1 / auto / -1;
+        text-align: center;
+        line-height: 24px;
         color: var(--text-color-secondary);
     }
 

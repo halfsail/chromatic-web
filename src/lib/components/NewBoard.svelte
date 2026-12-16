@@ -5,66 +5,129 @@
     import { dev } from "$app/environment";
     import { gameStore } from "$lib/state/GameStore.svelte";
     import chroma from "chroma-js";
+    import confetti from "canvas-confetti";
     import { prefersReducedMotion } from "svelte/motion";
     import { anim } from "$lib/animations.svelte.js";
     import { curve } from "$lib/utils/curves.js";
+    import { cardToBack, cardToTop } from "$lib/utils/transitions.js";
     import GameControls from "./GameControls.svelte";
-    import PlayButton from "./start/PlayButton.svelte";
     import FirstGoal from "./start/FirstGoal.svelte";
     import lockIcon from "$lib/assets/icons/lock.svg";
 
     let itemElements = $state([]);
     let boardElement;
     let slot;
+    let card;
     let container;
+    let glow;
 
-    // On the start screen the board is the playing board scaled down as a whole,
-    // so tiles keep their proportions and Play only has to scale it up. It's laid
-    // out at its playing size and scaled around its center, which is the same
-    // point on both screens. `slot` ends at the scaled board's lower edge, so what
-    // comes below lines up with it.
-    function fitStart() {
-        if (gameStore.screen !== "start") return;
+    // Off the playing screen the board is the playing board scaled down as a whole,
+    // so it keeps its proportions and changing screens only has to scale it. It's
+    // always laid out at its playing size, and scales from its top edge to fill
+    // `slot`, which is the same on the start and win screens.
+    function fit() {
+        if (gameStore.screen === "playing" || slot.classList.contains("leaving")) return;
         const main = slot.parentElement;
         const { paddingBottom, rowGap } = getComputedStyle(main);
         const bottom = main.getBoundingClientRect().bottom - parseFloat(paddingBottom);
-        // Space for the board and the controls below it once playing.
+        // Space for the board and the controls below it while playing.
         slot.style.setProperty("--room", `${bottom - slot.getBoundingClientRect().top - parseFloat(rowGap)}px`);
-        const { height } = slot.getBoundingClientRect();
-        slot.style.setProperty("--startHeight", `${height}px`);
-        // The slot is half the playing height (down to the center) plus half the
-        // scaled height, so work back from there.
-        const scale = Math.max((2 * height) / container.offsetHeight - 1, 0.1);
-        slot.style.setProperty("--scale", scale);
+        slot.style.setProperty("--scale", Math.max(slot.getBoundingClientRect().height / container.offsetHeight, 0.1));
     }
 
     $effect(() => {
-        const observer = new ResizeObserver(fitStart);
+        const observer = new ResizeObserver(fit);
         observer.observe(slot);
         observer.observe(slot.parentElement);
         return () => observer.disconnect();
     });
 
-    // Animate between the two sizes: note where the board is before the DOM
-    // updates, then scale from there. Interrupting picks up mid-way.
+    // How the board looks right now, mid-animation included.
+    const pose = () => ({
+        scale: new DOMMatrix(getComputedStyle(container).transform).a,
+        angle: parseFloat(getComputedStyle(card).rotate) || 0,
+    });
+
+    // Animate between screens: note how the board looks before the DOM updates,
+    // then move from there. Interrupting picks up mid-way.
     let before;
-    let zoom;
+    let lastScreen;
+    let moves = [];
     $effect.pre(() => {
         gameStore.screen;
-        before = container?.getBoundingClientRect();
+        before = container && pose();
     });
     $effect(() => {
         const { screen } = gameStore;
-        zoom?.cancel(); // so the board is measured where it settles
-        untrack(fitStart);
-        if (!before || screen === "win" || prefersReducedMotion.current) return;
-        const after = container.getBoundingClientRect();
-        const center = (rect) => rect.top + rect.height / 2;
-        const at = (rect) => `translateY(${center(rect) - center(after)}px) scale(${rect.width / container.offsetWidth})`;
-        if (at(before) === at(after)) return;
+        const justWon = screen === "win" && lastScreen === "playing";
+        const isNew = !lastScreen;
+        lastScreen = screen;
+        for (const move of moves) move.cancel(); // so the board is measured where it settles
+        moves = [];
+        untrack(fit);
+        if (isNew) return untrack(joinDeck);
+        if (justWon) untrack(celebrate);
+        if (!before || prefersReducedMotion.current) return;
+        const after = pose();
         const { ms, css } = untrack(() => curve(anim.screenChange.curve)); // as in sink()
-        zoom = container.animate({ transform: [at(before), at(after)] }, { duration: ms, easing: css });
+        const timing = { duration: ms, easing: css };
+        moves = [
+            container.animate({ transform: [before, after].map(({ scale }) => `scale(${scale})`) }, timing),
+            card.animate({ rotate: [before, after].map(({ angle }) => `${angle}deg`) }, timing),
+        ];
     });
+
+    // Only right after a win; coming back to a won day is quiet.
+    function celebrate() {
+        const { left, top, width, height } = container.getBoundingClientRect();
+        confetti({
+            colors: $state.snapshot(gameStore.puzzleState.keyColors),
+            origin: { x: (left + width / 2) / innerWidth, y: (top + height / 2) / innerHeight },
+            particleCount: 90,
+            spread: 110,
+            startVelocity: 32,
+            gravity: 0.8,
+            disableForReducedMotion: true,
+        });
+    }
+
+    // Switching days replaces this whole component, so for a moment there are two
+    // boards: this one leaving and its replacement. See cardToBack().
+    const day = untrack(() => gameStore.selectedDay);
+    const skipsDeck = () => prefersReducedMotion.current || gameStore.screen === "playing" || slot.classList.contains("screen-playing");
+
+    const restAngle = (screen) => (screen === "win" ? anim.winCard.tilt : 0);
+
+    // Runs just before the new board is added: take this one out of the layout,
+    // pinned where it is. Its gradients use page-wide colors, so keep a copy.
+    function pinSlot() {
+        const { offsetTop: top, offsetLeft: left, offsetWidth: width, offsetHeight: height } = slot;
+        for (const el of [container, glow]) el.style.backgroundImage = getComputedStyle(el).backgroundImage;
+        slot.classList.add("leaving");
+        Object.assign(slot.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px` });
+    }
+
+    function leaveDeck() {
+        if (skipsDeck()) return { duration: 0 };
+        const { duration, at } = cardToBack({
+            // Days run left to right, so a later one pushes this card to the left.
+            direction: gameStore.selectedDay > day ? -1 : 1,
+            width: container.offsetWidth * pose().scale,
+            from: restAngle(lastScreen),
+            to: restAngle(gameStore.screen),
+        });
+        return { duration, css: (t, u) => at(u * duration) };
+    }
+
+    function joinDeck() {
+        const old = [...slot.parentElement.querySelectorAll(".slot.leaving")].at(-1); // the latest, if days are switched quickly
+        if (!old || skipsDeck() || old.classList.contains("screen-playing")) return;
+        const { duration, keyframes } = cardToTop({
+            from: restAngle(old.classList.contains("screen-win") ? "win" : "start"),
+            to: restAngle(gameStore.screen),
+        });
+        moves = [card.animate(keyframes, { duration })];
+    }
 
     const isLocked = (pos) => gameStore.puzzleState.lockedIndexes.includes(pos);
 
@@ -279,8 +342,12 @@ async function didWin() {
 <div
     class="slot screen-{gameStore.screen}"
     style:--boardScale={anim.screenChange.boardScale}
+    style:--winTilt="{anim.winCard.tilt}deg"
+    style:--glow={anim.winCard.glow}
     bind:this={slot}
 >
+<div class="glow" bind:this={glow}></div>
+<div class="card" bind:this={card} out:leaveDeck onoutrostart={pinSlot}>
 <section
     bind:this={container}
     class:complete={gameStore.isWon}
@@ -311,9 +378,7 @@ async function didWin() {
         {/each}
     </section>
 </section>
-{#if gameStore.screen === "start"}
-<PlayButton />
-{/if}
+</div>
 </div>
 
 {#if gameStore.isTutorial && gameStore.puzzleState.moves === 0}
@@ -335,21 +400,66 @@ async function didWin() {
         margin: 0 auto;
     }
 
-    /* Ends at the scaled board's lower edge, with room for the Play button, which
-       hangs below. The custom properties are measured in fitStart(). */
-    .slot.screen-start {
+    /* The start and win screens share one size and place. The custom properties are
+       measured in fit(). The large flex-grow has the board take its full size
+       before the panel below gets any spare room. */
+    .slot:not(.screen-playing) {
         --playingHeight: min(var(--maxHeight), var(--room, 100vh) - var(--controlsHeight));
-        max-height: calc(var(--playingHeight) * (1 + var(--boardScale)) / 2);
-        margin-bottom: 46px;
+        flex-grow: 1000;
+        max-height: calc(var(--playingHeight) * var(--boardScale));
 
         .boardContainer {
             height: var(--playingHeight);
             transform: scale(var(--scale, 1));
+            box-shadow: 0 13px 31px rgb(0 0 0 / 0.18);
         }
     }
 
-    .slot.screen-win {
-        --maxHeight: 487px;
+    /* Set by pinSlot() on a board being replaced. */
+    :global(.slot.leaving) {
+        position: absolute;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        pointer-events: none;
+
+        :global(> .card) {
+            z-index: 2; /* on top from the first frame, before the animation starts */
+        }
+    }
+
+    /* Exactly the board as it appears, so it turns around its center. */
+    .card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+    .screen-win .card {
+        rotate: var(--winTilt);
+    }
+
+    /* The puzzle's colors, blurred out behind the card and the header. */
+    .glow {
+        position: absolute;
+        z-index: -1;
+        inset-block: -3.5%;
+        left: 50%;
+        width: calc(100% * var(--scale, 1) * 1.07);
+        translate: -50% 0;
+        rotate: var(--winTilt);
+        border-radius: var(--rad-board);
+        background: var(--levelGradient), var(--color2);
+        filter: blur(50px);
+        opacity: 0;
+        transition: opacity 400ms ease;
+        pointer-events: none;
+    }
+    .slot.screen-win:not(:global(.leaving)) .glow {
+        opacity: var(--glow);
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     .boardContainer {
@@ -357,16 +467,17 @@ async function didWin() {
         position: relative;
         width: 100%;
         height: 100%;
-        transform-origin: center center;
+        transform-origin: top center;
         display: grid;
         border-radius: var(--cornerRadius);
         background-color: var(--surface-raised);
         box-shadow: inset 0 0 0 2px var(--surface-inset);
         filter: hue-rotate(var(--hueRotate));
+        transition: box-shadow 300ms ease;
     }
 
     .boardContainer.complete {
-        background: var(--levelGradient);
+        background: var(--levelGradient), var(--surface-raised); /* solid, to hide a card behind it */
         overflow: hidden;
         .board {
             filter: blur(40px) saturate(1.1);

@@ -6,6 +6,7 @@
   import { gsap } from "gsap";
   import { createDialKit, DialRoot } from "dialkit/svelte";
   import { gameStore } from "$lib/state/GameStore.svelte";
+  import { addDays } from "$lib/utils/days.js";
   import { dials, tune } from "$lib/animations.svelte.js";
 
   // NewBoard listens for these and plays the move without changing the puzzle.
@@ -28,6 +29,11 @@
       replayTimer = setTimeout(() => gameStore.play(), 1000 / playback.speed);
     },
     backToStart: showStart,
+    // Back and forth between today and yesterday, played or not.
+    switchDay: () => {
+      const { selectedDay, today } = gameStore;
+      return gameStore.selectDay(selectedDay === today ? addDays(today, -1) : today);
+    },
     swap: () => onBoard("swap"),
     hint: () => onBoard("hint"),
     settle: () => onBoard("settle"),
@@ -39,6 +45,7 @@
       speed: [1, 0.05, 1, 0.05],
       startToPlay: { type: "action", label: "Start → playing" },
       backToStart: { type: "action", label: "Back to start" },
+      switchDay: { type: "action", label: "Switch day" },
       swap: { type: "action", label: "Swap" },
       hint: { type: "action", label: "Hint" },
       settle: { type: "action", label: "Settle pop" },

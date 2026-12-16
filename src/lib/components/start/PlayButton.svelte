@@ -11,25 +11,18 @@
 <button transition:sink onclick={() => gameStore.play()}>{label}</button>
 
 <style>
-  /* Centered on the board's lower edge. --startHeight is where the board ends
-     on the start screen, and stays put while this button animates away. */
   button {
     all: unset;
     box-sizing: border-box;
-    position: absolute;
-    z-index: 1;
-    top: calc(var(--startHeight) - 28px);
-    left: 50%;
-    translate: -50% 0;
     display: grid;
     place-items: center;
-    width: 200px;
-    height: 56px;
+    width: 242px;
+    height: 64px;
     border: 1px solid light-dark(black, white);
     border-radius: 68px;
     background: linear-gradient(to top, light-dark(#151617, var(--grey-3)), light-dark(#2e3032, var(--grey-0)));
     color: light-dark(white, var(--grey-9));
-    font-size: var(--font-md);
+    font-size: var(--font-xl);
     font-weight: 500;
     line-height: 28px;
     white-space: nowrap;
