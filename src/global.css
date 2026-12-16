@@ -52,8 +52,8 @@
   --levelGradient:
     linear-gradient(135deg, var(--color0), transparent 75.71%),
     linear-gradient(210deg, var(--color1), transparent 75.71%),
-    linear-gradient(-45deg, var(--color2), transparent 75.71%),
-    linear-gradient(45deg, var(--color3), transparent 75.71%);
+    linear-gradient(45deg, var(--color2), transparent 75.71%),
+    linear-gradient(-45deg, var(--color3), transparent 75.71%);
 
   /* curves */
   --spring-glide: linear(

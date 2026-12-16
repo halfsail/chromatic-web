@@ -5,6 +5,8 @@
     import { gameStore } from "$lib/state/GameStore.svelte";
     import chroma from "chroma-js";
     import GameControls from "./GameControls.svelte";
+    import PlayButton from "./start/PlayButton.svelte";
+    import FirstGoal from "./start/FirstGoal.svelte";
     import lockIcon from "$lib/assets/icons/lock.svg";
 
     let itemElements = $state([]);
@@ -217,10 +219,10 @@ async function didWin() {
 <section
     class:complete={gameStore.isWon}
     class="boardContainer screen-{gameStore.screen}"
+    style="--colSize: {gameStore.puzzleState.cols}; --rowSize: {gameStore.puzzleState.rows};"
 >
     <section
         class="board"
-        style="--colSize: {gameStore.puzzleState.cols}; --rowSize: {gameStore.puzzleState.rows};"
         style:--lockIcon={`url("${lockIcon}")`}
         bind:this={boardElement}
     >
@@ -238,9 +240,14 @@ async function didWin() {
             </div>
         {/each}
     </section>
+    {#if gameStore.screen === "start"}
+    <PlayButton />
+    {/if}
 </section>
 
-{#if gameStore.screen === "playing"}
+{#if gameStore.isTutorial && gameStore.puzzleState.moves === 0}
+<FirstGoal />
+{:else if gameStore.screen === "playing"}
 <GameControls getHint={getHint} />
 {/if}
 
@@ -250,10 +257,10 @@ async function didWin() {
         --cornerRadius: var(--rad-board);
         position: relative;
         width: 100%;
-        max-width: 320px;
+        max-width: 341px;
         flex: 1 1 0;
         min-height: 0;
-        max-height: 548px;
+        max-height: 555px;
         display: grid;
         border-radius: var(--cornerRadius);
         margin: 0 auto;
@@ -262,8 +269,12 @@ async function didWin() {
         filter: hue-rotate(var(--hueRotate));
     }
 
-    /* Start and win leave room for their panels under the board. */
-    .boardContainer.screen-start,
+    /* The Play button hangs below the board, sized against it (see PlayButton). */
+    .boardContainer.screen-start {
+        container-type: size;
+        margin-bottom: 46px;
+    }
+
     .boardContainer.complete {
         max-height: 487px;
     }
@@ -341,9 +352,11 @@ async function didWin() {
         }
     }
 
-    /* Start screen: a grey preview of the puzzle with only the locked tiles in color. */
+    /* Start screen: a grey preview of the puzzle with only the locked tiles in
+       color. Greys are squeezed into a light range (about #9a to #f4) so dark
+       palettes don't look gloomy and the locked colors stand out. */
     .screen-start .swatch:not(.locked) {
-        filter: grayscale(1);
+        filter: grayscale(1) contrast(0.25) brightness(1.54);
     }
 
     .swatch.locked {

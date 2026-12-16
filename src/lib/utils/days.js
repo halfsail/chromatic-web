@@ -1,0 +1,51 @@
+// Helpers for local "YYYY-MM-DD" day keys. Keys are parsed as UTC so adding
+// days never trips over a daylight saving change.
+const DAY_MS = 86_400_000;
+
+export const puzzleDate = (puzzleId) => puzzleId.slice(0, 10);
+
+export const addDays = (key, n) => new Date(Date.parse(key) + n * DAY_MS).toISOString().slice(0, 10);
+
+const isWeekend = (key) => [0, 6].includes(new Date(key).getUTCDay());
+
+// Every day from `first` to `last`, both included.
+export function dayRange(first, last) {
+  const days = [];
+  for (let day = first; day <= last; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
+export function formatDay(key, options) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options }).format(new Date(key));
+}
+
+// Time until the next local midnight, e.g. "5 hr" or "12 min".
+export function timeToNextDay(now = Date.now()) {
+  const d = new Date(now);
+  const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  const minutes = Math.max(1, Math.ceil((midnight - now) / 60_000));
+  return minutes >= 60 ? `${Math.floor(minutes / 60)} hr` : `${minutes} min`;
+}
+
+// Two wins belong to the same streak when every day between them was a
+// Saturday or Sunday: missing a weekend day doesn't break a streak.
+function connects(from, to) {
+  for (let day = addDays(from, 1); day < to; day = addDays(day, 1)) {
+    if (!isWeekend(day)) return false;
+  }
+  return true;
+}
+
+// `days`: dates whose daily was won. The current streak survives until a
+// weekday goes by unplayed; `today` itself isn't missed yet.
+export function streaks(days, today) {
+  let run = 0;
+  let max = 0;
+  let prev = null;
+  for (const day of [...new Set(days)].sort()) {
+    run = prev && connects(prev, day) ? run + 1 : 1;
+    max = Math.max(max, run);
+    prev = day;
+  }
+  return { current: prev && connects(prev, today) ? run : 0, max };
+}

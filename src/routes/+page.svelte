@@ -4,7 +4,7 @@ import { onMount } from 'svelte';
 import { gameStore } from "$lib/state/GameStore.svelte";
 import NewBoard from '$lib/components/NewBoard.svelte';
 import Header from '$lib/components/Header.svelte';
-import StartPanel from '$lib/components/start/StartPanel.svelte';
+import DayList from '$lib/components/start/DayList.svelte';
 import EOG from '$lib/components/eog/EOG.svelte';
 
   onMount(async () => {
@@ -15,20 +15,23 @@ import EOG from '$lib/components/eog/EOG.svelte';
 </script>
 
 <!-- Three global screens: start → playing → win. Header and board stay mounted
-     across them; only the panel under the board changes. -->
+     across them; only the panels under the board change. The day list is shared
+     by start and win, so browsing days keeps its scroll position. -->
 <main data-screen={gameStore.screen}>
 {#if gameStore.puzzleState}
 <Header />
 <!-- NewBoard sets its colors and draggables on mount, so remount it for each
-     new puzzle (switching levels or retrying). The playing screen's controls
-     live inside it because they need its hint function. -->
-{#key `${gameStore.activeSlot}:${gameStore.puzzleState.startedAt}`}
+     new puzzle (switching days or retrying). The Play button and the playing
+     screen's controls live inside it: one is placed against the board's edge,
+     the other needs its hint function. -->
+{#key `${gameStore.puzzleState.puzzleId}:${gameStore.puzzleState.startedAt}`}
   <NewBoard />
 {/key}
-{#if gameStore.screen === "start"}
-  <StartPanel />
-{:else if gameStore.screen === "win"}
+{#if gameStore.screen === "win"}
   <EOG />
+{/if}
+{#if gameStore.screen !== "playing"}
+  <DayList />
 {/if}
 {:else}
   <p>Loading…</p>

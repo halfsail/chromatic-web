@@ -1,6 +1,6 @@
 // Dev-only helpers for DebugMenu. Only loaded when `dev` is true (see
 // +layout.svelte), so none of this ships in production builds.
-import { gameStore, RANDOM } from "$lib/state/GameStore.svelte";
+import { gameStore } from "$lib/state/GameStore.svelte";
 import { db } from "$lib/state/db.js";
 import { starRating } from "$lib/utils/puzzle.js";
 
@@ -42,11 +42,12 @@ export async function autoLose() {
 
 // ---- Save file resets ----
 
-export const resetToday = () => gameStore.playDaily({ force: true });
+export const resetToday = () => gameStore.startNewPuzzle({ force: true });
 
-export async function clearRandomLevel() {
-  if (gameStore.isRandomLevel) await gameStore.playDaily();
-  await db.puzzleState.delete(RANDOM);
+// Saved boards for every day but today. Wins stay in history.
+export async function clearPastDays() {
+  await db.puzzleState.where("id").notEqual(gameStore.today).delete();
+  await gameStore.selectDay(gameStore.today);
 }
 
 // History, stats and achievements together: stats are rebuilt from history,

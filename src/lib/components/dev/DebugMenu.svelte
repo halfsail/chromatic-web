@@ -49,10 +49,10 @@
 
     {#if p}
       <dl class="info">
-        <dt>Puzzle</dt><dd>{p.puzzleId} · {gameStore.isRandomLevel ? "random" : "daily"}</dd>
+        <dt>Puzzle</dt><dd>{p.puzzleId} · {gameStore.selectedDay === gameStore.today ? "today" : "past day"}</dd>
         <dt>Status</dt><dd>{status}{p.stars ? ` · ${p.stars}★` : ""}</dd>
         <dt>Moves</dt><dd>{p.moves} · par {p.par} · min {p.minMoves ?? "?"} · hints {p.hints ?? 0}</dd>
-        <dt>Streak</dt><dd>{gameStore.stats.currentStreak} (max {gameStore.stats.maxStreak}) · {gameStore.gameHistory.length} history rows</dd>
+        <dt>Streak</dt><dd>{gameStore.streak} (max {gameStore.stats.maxStreak}) · {gameStore.gameHistory.length} history rows</dd>
       </dl>
     {:else}
       <p class="muted">No puzzle loaded on this page.</p>
@@ -84,7 +84,7 @@
     <fieldset disabled={busy}>
       <legend>Levels</legend>
       <div class="row">
-        <button onclick={() => run("Daily", () => gameStore.playDaily())}>Today's daily</button>
+        <button onclick={() => run("Daily", () => gameStore.selectDay(gameStore.today))}>Today's daily</button>
         <button onclick={() => run("Random level", () => gameStore.playRandomLevel())}>Random level</button>
         <button disabled={!p} onclick={() => run("Retry", () => gameStore.retryLevel())}>Retry</button>
       </div>
@@ -94,7 +94,7 @@
       <legend>Reset save file</legend>
       <div class="row">
         <button onclick={() => run("Reset today", debug.resetToday)}>Today's puzzle</button>
-        <button onclick={() => run("Clear random", debug.clearRandomLevel)}>Random level</button>
+        <button onclick={() => run("Clear past days", debug.clearPastDays)}>Past days</button>
         <button onclick={() => run("Clear achievements", debug.clearAchievements, "Clear all achievements?")}>Achievements</button>
       </div>
       <div class="row">
