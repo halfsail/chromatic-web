@@ -8,20 +8,20 @@
   --font-xl: 1.25rem; /* 20px */
   --font-2xl: 1.5rem; /* 24px */
 
-  /* color tokens new */
+  /* color tokens, matching the ink variables in Figma: --grey-2 is ink-200, and so on */
 
   --grey-0: white;
   --grey-10: black;
 
   --grey-1: oklch(0.98 0.001 240);
-  --grey-2: oklch(0.94 0.002 240);
-  --grey-3: oklch(0.9 0.003 240);
-  --grey-4: oklch(0.85 0.004 240);
+  --grey-2: #eaebec;
+  --grey-3: #dcdee0;
+  --grey-4: #cbced0;
   --grey-5: oklch(0.75 0.005 240);
-  --grey-6: oklch(0.54 0.006 240);
-  --grey-7: oklch(0.4 0.005 240);
+  --grey-6: #6c6f72;
+  --grey-7: #45484a;
   --grey-8: oklch(0.3 0.004 240);
-  --grey-9: oklch(0.2 0.003 240);
+  --grey-9: #151617;
 
   /* radii */
   --rad-sm: 0.5rem;
@@ -34,9 +34,10 @@
 
   /* text */
 
-  --text-color-primary: light-dark(var(--grey-9), var(--grey-1));
-  --text-color-secondary: light-dark(var(--grey-6), var(--grey-5));
-  --text-color-third: light-dark(var(--grey-6), var(--grey-5));
+  --text-color-primary: light-dark(var(--grey-9), var(--grey-0));
+  --text-color-secondary: light-dark(var(--grey-6), #c4c4c4);
+  --text-color-third: var(--text-color-secondary);
+  --text-color-tile: light-dark(var(--grey-7), #c4c4c4); /* day numbers, until selected */
 
   /* easeing */
   --gentle: 750ms;
@@ -101,8 +102,24 @@
   --elevation-4: 0px 16px 20px -8px rgba(0, 0, 0, 0.28);
   --elevation-5: 0px 20px 24px 0 rgba(0, 0, 0, 0.32);
 
-  /* tokens */
-  --surface-raised: light-dark(white, var(--grey-9));
+  /* surfaces: use these for backgrounds and borders, not the greys above */
+  --surface-page: light-dark(var(--grey-0), #191919); /* also in app.html and manifest.json */
+  --surface-raised: light-dark(var(--grey-0), #191919); /* dialogs, behind the board */
+  --surface-control: light-dark(var(--grey-2), #2c2c2c); /* grey buttons, the selected day */
+  --surface-control-hover: light-dark(var(--grey-3), var(--grey-7));
+  --surface-solid: linear-gradient(to top, light-dark(var(--grey-9), #f4f4f5), light-dark(#2e3032, #f4f4f5)); /* main button */
+  --on-solid: light-dark(var(--grey-0), #09090b); /* text on it */
+  --surface-hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.05)); /* over the page */
+  --surface-backdrop: rgb(0 0 0 / 0.35); /* behind dialogs */
+  --edge-control: light-dark(var(--grey-2), var(--grey-7)); /* outlined buttons */
+  --edge-solid: var(--grey-10);
+  --edge-tile: light-dark(var(--grey-4), #2c2c2c); /* day tiles */
+  --edge-tile-selected: light-dark(var(--grey-4), #191919);
+  --edge-link: light-dark(var(--grey-5), var(--grey-7)); /* underlines */
+
+  /* star rating */
+  --star-filled: #e8de55;
+  --star-empty: light-dark(var(--grey-3), #2c2c2c);
   --surface-default: light-dark(rgb(255 255 255 / 0.9), rgb(0 0 0 / 0.8));
   --surface-inset: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
   --surface-inset-hover: light-dark(rgb(0 0 0 / 0.15), rgb(255 255 255 / 0.15));
@@ -144,7 +161,7 @@ html * {
 body {
   box-sizing: border-box;
   margin: 0;
-  background: light-dark(var(--grey-0), var(--grey-9));
+  background: var(--surface-page);
   user-select: none;
   font-family: "system-ui", "Inter", sans-serif; /* Set a global font */
 }

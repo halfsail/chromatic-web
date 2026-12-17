@@ -47,18 +47,18 @@
 
   .soft {
     border: none;
-    background-color: light-dark(var(--grey-2), var(--grey-8));
+    background-color: var(--surface-control);
   }
 
   .outline {
-    border-color: light-dark(var(--grey-2), var(--grey-7));
+    border-color: var(--edge-control);
   }
 
   .solid {
     --pressScale: 0.96; /* it's wide, so a little goes a long way */
-    border-color: light-dark(black, white);
-    background: linear-gradient(to top, light-dark(#151617, var(--grey-3)), light-dark(#2e3032, var(--grey-0)));
-    color: light-dark(white, var(--grey-9));
+    border-color: var(--edge-solid);
+    background: var(--surface-solid);
+    color: var(--on-solid);
   }
 
   @media (hover: hover) {
@@ -66,7 +66,7 @@
       border-radius: var(--hoverRadius);
     }
     .soft:hover {
-      background-color: light-dark(var(--grey-3), var(--grey-7));
+      background-color: var(--surface-control-hover);
     }
     .outline:hover {
       background-color: var(--surface-inset);

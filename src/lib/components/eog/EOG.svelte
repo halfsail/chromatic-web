@@ -130,10 +130,10 @@
     width: 29px;
     height: 28px;
     mask: var(--star) center / contain no-repeat;
-    background-color: light-dark(#d3dce6, var(--grey-7));
+    background-color: var(--star-empty);
 
     &.filled {
-      background-color: #f2b705;
+      background-color: var(--star-filled);
     }
   }
 
@@ -172,6 +172,13 @@
     place-items: center;
     width: 14px;
     height: 14px;
+  }
+
+  /* Match the label next to it, as the day list's clock does. */
+  @media (prefers-color-scheme: dark) {
+    .icon {
+      filter: brightness(1.92);
+    }
   }
 
   dd {

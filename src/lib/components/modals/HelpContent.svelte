@@ -28,13 +28,13 @@
     line-height: 1.5;
     text-wrap: pretty;
     margin-bottom: .75lh;
-    color: light-dark(var(--grey-6), var(--grey-4));
+    color: var(--text-color-secondary);
     font-weight: 400;
   }
 
   strong {
     font-weight: 500;
-    color: light-dark(var(--grey-9), var(--grey-0));
+    color: var(--text-color-primary);
   }
 
   h2, h3 {

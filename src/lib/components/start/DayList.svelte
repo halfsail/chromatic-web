@@ -134,7 +134,7 @@
     font-weight: 590;
     line-height: 17px;
     white-space: nowrap;
-    color: light-dark(rgb(0 0 0 / 0.6), rgb(255 255 255 / 0.6));
+    color: var(--text-color-secondary);
   }
 
   .tile {
@@ -143,30 +143,27 @@
     place-items: center;
     width: 46px;
     height: 56px;
-    border: 1px solid light-dark(#9e9ea3, var(--grey-6));
+    border: 1px solid var(--edge-tile);
     border-radius: 12px;
-    background: light-dark(white, transparent);
     font-size: var(--font-xl);
     font-weight: 700;
-    color: light-dark(rgb(0 0 0 / 0.9), rgb(255 255 255 / 0.9));
+    color: var(--text-color-tile);
     transition: transform var(--fast) ease;
   }
 
   /* Today stands out from missed days, selected or not. */
   .today .weekday,
-  .day[aria-pressed="true"] .weekday {
-    color: light-dark(rgb(0 0 0 / 0.9), rgb(255 255 255 / 0.9));
-  }
+  .day[aria-pressed="true"] .weekday,
   .today .tile,
   .day[aria-pressed="true"] .tile {
-    border-color: light-dark(#76767c, var(--grey-5));
+    color: var(--text-color-primary);
   }
 
   .day[aria-pressed="true"] {
-    background: light-dark(rgb(11 69 144 / 0.1), rgb(125 175 245 / 0.22));
+    background: var(--surface-control);
 
-    .tile:not(.won) {
-      background-color: light-dark(rgb(255 255 255 / 0.5), transparent);
+    .tile {
+      border-color: var(--edge-tile-selected);
     }
   }
 
@@ -215,13 +212,13 @@
 
   @media (prefers-color-scheme: dark) {
     .countdown img {
-      filter: brightness(1.6);
+      filter: brightness(1.92);
     }
   }
 
   @media (hover: hover) {
     .day:not([aria-pressed="true"]):hover {
-      background: var(--surface-inset);
+      background: var(--surface-hover);
     }
   }
 </style>

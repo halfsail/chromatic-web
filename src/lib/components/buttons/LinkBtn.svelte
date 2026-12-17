@@ -20,10 +20,10 @@
       text-decoration: underline;
       text-underline-offset: 3px;
       text-decoration-thickness: 2px;
-      text-decoration-color: light-dark(var(--grey-5), var(--grey-7));
+      text-decoration-color: var(--edge-link);
 
       &:hover {
-          text-decoration-color: light-dark(var(--grey-9), var(--grey-1));
+          text-decoration-color: var(--text-color-primary);
       }
       &:active {
           text-underline-offset: 1px;

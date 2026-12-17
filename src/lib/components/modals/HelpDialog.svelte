@@ -28,7 +28,7 @@
     box-shadow: var(--elevation-5);
 
     &::backdrop {
-      background: rgb(0 0 0 / 0.35);
+      background: var(--surface-backdrop);
     }
   }
 
