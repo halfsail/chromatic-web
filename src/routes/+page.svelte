@@ -7,6 +7,7 @@ import Header from '$lib/components/Header.svelte';
 import DayList from '$lib/components/start/DayList.svelte';
 import PlayButton from '$lib/components/start/PlayButton.svelte';
 import { sink } from '$lib/utils/transitions.js';
+import { initFeedback } from '$lib/utils/feedback.js';
 import EOG from '$lib/components/eog/EOG.svelte';
 
   // Playing swaps the panels under the board for the game controls. While the
@@ -23,6 +24,8 @@ import EOG from '$lib/components/eog/EOG.svelte';
   });
   const pin = () => Object.assign(lobby.style, { position: "absolute", pointerEvents: "none", ...box });
   const unpin = () => lobby.removeAttribute("style");
+
+  onMount(initFeedback);
 
   onMount(async () => {
     gameStore.init();

@@ -9,6 +9,7 @@
     import { prefersReducedMotion } from "svelte/motion";
     import { anim } from "$lib/animations.svelte.js";
     import { curve } from "$lib/utils/curves.js";
+    import { playFeedback } from "$lib/utils/feedback.js";
     import { cardToBack, cardToTop } from "$lib/utils/transitions.js";
     import GameControls from "./GameControls.svelte";
     import FirstGoal from "./start/FirstGoal.svelte";
@@ -159,6 +160,7 @@
                 if (isLocked(Number(this.target.dataset.position))) return;
                 this.target._arc?.kill(); // grabbed mid-swap: stop its arc
                 this.target.classList.add("dragging");
+                playFeedback("pickUp");
                 const { seconds, ease } = curve(anim.drag.pickUp);
                 gsap.to(this.target, { scale: anim.drag.scale, duration: seconds, ease, overwrite: "auto" });
             },
@@ -301,10 +303,13 @@
         const locks = new Set(gameStore.puzzleState.lockedIndexes);
         if (grid[from] === from) locks.add(from);
         if (grid[to] === to) locks.add(to);
+        const placed = locks.size > gameStore.puzzleState.lockedIndexes.length;
+        const solved = grid.every((tile, i) => tile === i);
 
         // applyScramble updates state synchronously, then persists
         const saved = gameStore.applyScramble(grid, [...locks].sort((a, b) => a - b), { hint: animation.hint });
         animateSwap(from, to, animation);
+        playFeedback(solved ? "win" : placed ? "correct" : "swap");
         await saved;
         await didWin();
     }

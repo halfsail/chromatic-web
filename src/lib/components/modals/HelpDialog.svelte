@@ -1,45 +1,24 @@
 <script>
+  import Dialog from "./Dialog.svelte";
   import HelpContent from "./HelpContent.svelte";
   import PillBtn from "../buttons/PillBtn.svelte";
 
+  let { onclose } = $props();
+
   let dialog;
 
-  export const open = () => dialog.showModal();
+  export const open = () => dialog.open();
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class="help" onclick={(e) => e.target === dialog && dialog.close()}>
-  <div class="helpBody">
+<Dialog bind:this={dialog} label="How to play" {onclose}>
+  <div class="content">
     <HelpContent />
-    <PillBtn label="Got it" width="100%" onclick={() => dialog.close()} />
   </div>
-</dialog>
+  <PillBtn label="Got it" width="100%" onclick={() => dialog.close()} />
+</Dialog>
 
 <style>
-  .help {
-    border: none;
-    padding: 0;
-    width: min(90vw, 420px);
-    max-height: 85dvh;
-    border-radius: var(--rad-lg);
-    background: var(--surface-raised);
-    color: var(--text-color-primary);
-    box-shadow: var(--elevation-5);
-
-    &::backdrop {
-      background: var(--surface-backdrop);
-    }
-  }
-
-  .helpBody {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.5rem;
-
-    :global(p) {
-      margin-bottom: 0.5rem;
-    }
+  .content :global(p) {
+    margin-bottom: 0.5rem;
   }
 </style>

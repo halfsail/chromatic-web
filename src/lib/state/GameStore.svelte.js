@@ -32,7 +32,7 @@ const DEFAULT_SETTINGS = {
   theme: "system",
   soundEnabled: true,
   hapticEnabled: true,
-  puzzleSize: "medium",
+  puzzleSize: "normal",
   relaxedMode: false,
   firstDay: null, // where the day list starts: the day this player first opened the game, or the day before if they got the tutorial
   updatedAt: Date.now(),
@@ -242,13 +242,16 @@ class GameStore {
   // defaults until the settings liveQuery first fires.
   async updateSettings(patch) {
     const current = (await db.settings.get("settings")) ?? DEFAULT_SETTINGS;
-    await db.settings.put({
-      ...current,
-      ...patch,
-      id: "settings",
-      updatedAt: Date.now(),
-      dirty: true,
-    });
+    const next = { ...current, ...patch, id: "settings", updatedAt: Date.now(), dirty: true };
+    this.settings = next; // update the UI immediately
+    await db.settings.put(next);
+  }
+
+  // Applies to puzzles that haven't been started, so redraw the one on screen
+  // if it's untouched. The tutorial keeps its own size.
+  async setPuzzleSize(puzzleSize) {
+    await this.updateSettings({ puzzleSize });
+    if (this.puzzleState && !isUnderway(this.puzzleState) && !this.isTutorial) await this.selectDay(this.selectedDay);
   }
 
   // ---- Loading puzzles ----

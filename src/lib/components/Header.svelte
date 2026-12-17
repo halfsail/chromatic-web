@@ -1,10 +1,13 @@
 <script>
     import { gameStore } from "$lib/state/GameStore.svelte";
     import { formatDay } from "$lib/utils/days.js";
-    import menuIcon from "$lib/assets/icons/menu.svg";
+    import settingsIcon from "$lib/assets/icons/settings.svg";
     import backIcon from "$lib/assets/icons/back.svg";
     import RoundBtn from "./buttons/RoundBtn.svelte";
     import StreakBtn from "./buttons/StreakBtn.svelte";
+    import SettingsDialog from "./modals/SettingsDialog.svelte";
+
+    let settings;
 
     // A first-time player has no start screen to go back to yet.
     const canGoBack = $derived(gameStore.screen === "playing" && !gameStore.isTutorial);
@@ -17,8 +20,7 @@
     {#if canGoBack}
         <RoundBtn label="Back to all days" icon={{ src: backIcon }} onclick={() => gameStore.backToStart()} />
     {:else}
-        <!-- Opens the menu, which isn't built yet. -->
-        <RoundBtn label="Menu" icon={{ src: menuIcon, width: 17.5, height: 15.5 }} />
+        <RoundBtn label="Settings" icon={{ src: settingsIcon, width: 21.5, height: 19.5 }} onclick={() => settings.open()} />
     {/if}
 
     <h1>Chromatic</h1>
@@ -31,6 +33,8 @@
 
     <p class="dateText">{date}</p>
 </nav>
+
+<SettingsDialog bind:this={settings} />
 
 <style>
     /* Equal side columns keep the title centered whatever the streak's width. */
