@@ -3,7 +3,8 @@
     import { formatDay } from "$lib/utils/days.js";
     import menuIcon from "$lib/assets/icons/menu.svg";
     import backIcon from "$lib/assets/icons/back.svg";
-    import laurelIcon from "$lib/assets/icons/laurel.svg";
+    import RoundBtn from "./buttons/RoundBtn.svelte";
+    import StreakBtn from "./buttons/StreakBtn.svelte";
 
     // A first-time player has no start screen to go back to yet.
     const canGoBack = $derived(gameStore.screen === "playing" && !gameStore.isTutorial);
@@ -14,29 +15,21 @@
 
 <nav>
     {#if canGoBack}
-        <button class="iconBtn" aria-label="Back to all days" onclick={() => gameStore.backToStart()}>
-            <img class="icon" src={backIcon} alt="" width="24" height="24" />
-        </button>
+        <RoundBtn label="Back to all days" icon={{ src: backIcon }} onclick={() => gameStore.backToStart()} />
     {:else}
         <!-- Opens the menu, which isn't built yet. -->
-        <button class="iconBtn" aria-label="Menu">
-            <img class="icon" src={menuIcon} alt="" width="17.5" height="15.5" />
-        </button>
+        <RoundBtn label="Menu" icon={{ src: menuIcon, width: 17.5, height: 15.5 }} />
     {/if}
 
     <h1>Chromatic</h1>
 
     {#if !gameStore.isTutorial}
-        <div class="streak" role="img" aria-label="{gameStore.streak} day streak">
-            <span class="laurel">
-                <img class="icon" src={laurelIcon} alt="" width="15.8295" height="21.5469" />
-                <img class="icon left" src={laurelIcon} alt="" width="15.8295" height="21.5469" />
-            </span>
-            {gameStore.streak}
+        <div class="streak">
+            <StreakBtn streak={gameStore.streak} />
         </div>
     {/if}
 
-    <p>{date}</p>
+    <p class="dateText">{date}</p>
 </nav>
 
 <style>
@@ -50,10 +43,14 @@
         flex-shrink: 0;
     }
 
+    .dateText {
+        font-size: var(--font-sm);
+    }
+
     h1 {
         grid-column: 2;
         margin: 0;
-        font-size: var(--font-2xl);
+        font-size: var(--font-lg);
         font-weight: 500;
         line-height: normal;
         letter-spacing: -0.02em;
@@ -67,72 +64,7 @@
         color: var(--text-color-secondary);
     }
 
-    .iconBtn {
-        all: unset;
-        background: light-dark(#eaebec, var(--grey-8));
-        display: grid;
-        place-items: center;
-        width: 50px;
-        height: 50px;
-        border-radius: var(--rad-round);
-        cursor: pointer;
-        transition: background-color var(--fast) ease, transform var(--fast) ease;
-
-        &:active {
-            transform: scale(0.9);
-        }
-        &:focus-visible {
-            outline: 2px solid var(--text-color-primary);
-        }
-    }
-
     .streak {
-        background: light-dark(#eaebec, var(--grey-8));
         justify-self: end;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        min-width: 74px;
-        height: 50px;
-        padding-inline: 16px;
-        border-radius: 25px;
-        font-size: var(--font-xl);
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        color: var(--text-color-primary);
-    }
-
-    /* One branch, mirrored for the other side */
-    .laurel {
-        position: relative;
-        width: 24px;
-        height: 24px;
-
-        img {
-            position: absolute;
-            top: 1.73px;
-            left: 5.83px;
-        }
-        .left {
-            left: 2.34px;
-            transform: scaleX(-1);
-        }
-    }
-
-    .icon {
-        display: block;
-    }
-
-    @media (prefers-color-scheme: dark) {
-        .icon {
-            filter: invert(1);
-        }
-    }
-
-    @media (hover: hover) {
-        .iconBtn:hover {
-            background-color: light-dark(var(--grey-3), var(--grey-7));
-        }
     }
 </style>

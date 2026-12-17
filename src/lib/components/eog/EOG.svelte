@@ -3,6 +3,7 @@
   import { starRating } from "$lib/utils/puzzle.js";
   import { formatDay } from "$lib/utils/days.js";
   import { sink } from "$lib/utils/transitions.js";
+  import RoundBtn from "../buttons/RoundBtn.svelte";
   import starIcon from "$lib/assets/icons/star.svg";
   import clockIcon from "$lib/assets/icons/clock.svg";
   import movesIcon from "$lib/assets/icons/moves.svg";
@@ -87,9 +88,9 @@
         <span class="star" class:filled={i < rating}></span>
       {/each}
     </div>
-    <button class="share" aria-label="Share" onclick={share}>
-      <img src={shareIcon} alt="" width="16.2" height="18.6" />
-    </button>
+    <div class="share">
+      <RoundBtn variant="outline" label="Share" icon={{ src: shareIcon, width: 16.2, height: 18.6 }} onclick={share} />
+    </div>
   </div>
 
   <dl class="stats">
@@ -137,28 +138,7 @@
   }
 
   .share {
-    all: unset;
-    box-sizing: border-box;
     justify-self: end;
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid light-dark(#eaebec, var(--grey-7));
-    border-radius: var(--rad-round);
-    cursor: pointer;
-    transition: background-color var(--fast) ease, transform var(--fast) ease;
-
-    img {
-      display: block;
-    }
-    &:active {
-      transform: scale(0.9);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--text-color-primary);
-      outline-offset: 2px;
-    }
   }
 
   .stats {
@@ -200,17 +180,5 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--text-color-primary);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .share img {
-      filter: brightness(0) invert(1);
-    }
-  }
-
-  @media (hover: hover) {
-    .share:hover {
-      background-color: var(--surface-inset);
-    }
   }
 </style>

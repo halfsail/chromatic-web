@@ -1,5 +1,6 @@
 <script>
   import HelpContent from "./HelpContent.svelte";
+  import PillBtn from "../buttons/PillBtn.svelte";
 
   let dialog;
 
@@ -11,7 +12,7 @@
 <dialog bind:this={dialog} class="help" onclick={(e) => e.target === dialog && dialog.close()}>
   <div class="helpBody">
     <HelpContent />
-    <button class="close" onclick={() => dialog.close()}>Got it</button>
+    <PillBtn label="Got it" width="100%" onclick={() => dialog.close()} />
   </div>
 </dialog>
 
@@ -40,17 +41,5 @@
     :global(p) {
       margin-bottom: 0.5rem;
     }
-  }
-
-  .close {
-    all: unset;
-    align-self: stretch;
-    text-align: center;
-    padding: 0.875rem;
-    border-radius: 68px;
-    background: light-dark(var(--grey-9), var(--grey-1));
-    color: light-dark(var(--grey-0), var(--grey-9));
-    font-weight: 600;
-    cursor: pointer;
   }
 </style>
