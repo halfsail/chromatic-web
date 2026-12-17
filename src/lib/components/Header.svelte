@@ -1,4 +1,5 @@
 <script>
+    import NumberFlow, { NumberFlowGroup } from "@number-flow/svelte";
     import { gameStore } from "$lib/state/GameStore.svelte";
     import { formatDay } from "$lib/utils/days.js";
     import settingsIcon from "$lib/assets/icons/settings.svg";
@@ -13,9 +14,9 @@
 
     // A first-time player has no start screen to go back to yet.
     const canGoBack = $derived(gameStore.screen === "playing" && !gameStore.isTutorial);
-    const date = $derived(
-        formatDay(gameStore.selectedDay, { month: "short", day: "numeric", year: "numeric" }),
-    );
+    const month = $derived(formatDay(gameStore.selectedDay, { month: "short" }));
+    const day = $derived(Number(formatDay(gameStore.selectedDay, { day: "numeric" })));
+    const year = $derived(Number(formatDay(gameStore.selectedDay, { year: "numeric" })));
 </script>
 
 <nav>
@@ -33,7 +34,12 @@
         </div>
     {/if}
 
-    <p class="dateText">{date}</p>
+    <p class="dateText">
+        <NumberFlowGroup>
+            <NumberFlow value={day} prefix="{month} " suffix="," />
+            <NumberFlow value={year} format={{ useGrouping: false }} />
+        </NumberFlowGroup>
+    </p>
 </nav>
 
 <SettingsDialog bind:this={settings} />
