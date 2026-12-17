@@ -94,7 +94,9 @@
 
     // Switching days replaces this whole component, so for a moment there are two
     // boards: this one leaving and its replacement. See cardToBack().
-    const day = untrack(() => gameStore.selectedDay);
+    // Random levels sit at the end of the day list, under the countdown.
+    const place = () => (gameStore.isRandom ? "random" : gameStore.selectedDay); // letters sort after dates
+    const day = untrack(place);
     const skipsDeck = () => prefersReducedMotion.current || gameStore.screen === "playing" || slot.classList.contains("screen-playing");
 
     const restAngle = (screen) => (screen === "win" ? anim.winCard.tilt : 0);
@@ -112,7 +114,7 @@
         if (skipsDeck()) return { duration: 0 };
         const { duration, at } = cardToBack({
             // Days run left to right, so a later one pushes this card to the left.
-            direction: gameStore.selectedDay > day ? -1 : 1,
+            direction: place() > day ? -1 : 1,
             width: container.offsetWidth * pose().scale,
             from: restAngle(lastScreen),
             to: restAngle(gameStore.screen),
@@ -356,6 +358,7 @@ async function didWin() {
 <section
     bind:this={container}
     class:complete={gameStore.isWon}
+    class:mystery={gameStore.isRandom && gameStore.puzzleState.moves === 0}
     class="boardContainer screen-{gameStore.screen}"
     style="--colSize: {gameStore.puzzleState.cols}; --rowSize: {gameStore.puzzleState.rows};"
     style:--colorIn="{anim.colorIn.duration}s"
@@ -570,6 +573,16 @@ async function didWin() {
        palettes don't look gloomy and the locked colors stand out. */
     .screen-start .swatch:not(.locked) {
         filter: grayscale(1) contrast(0.25) brightness(1.54);
+    }
+
+    /* A random level gives nothing away until it's played. */
+    .screen-start.mystery .swatch {
+        filter: grayscale(1) contrast(0.25) brightness(1.54);
+
+        .lock {
+            opacity: 0;
+            transform: scale(0.5);
+        }
     }
 
     .swatch.locked {

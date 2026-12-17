@@ -108,7 +108,7 @@
       <legend>Levels</legend>
       <div class="row">
         <button onclick={() => run("Daily", () => gameStore.selectDay(gameStore.today))}>Today's daily</button>
-        <button onclick={() => run("Random level", () => gameStore.playRandomLevel())}>Random level</button>
+        <button onclick={() => run("Random level", async () => { await gameStore.openRandomLevel(); gameStore.play(); })}>Random level</button>
         <button disabled={!p} onclick={() => run("Retry", () => gameStore.retryLevel())}>Retry</button>
       </div>
     </fieldset>

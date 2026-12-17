@@ -11,6 +11,7 @@
 
 <style>
   span {
+    padding-inline: 1.5rem; /* for a width set by the label */
     font-size: var(--font-lg);
     font-weight: 500;
     line-height: 28px;

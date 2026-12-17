@@ -32,6 +32,7 @@
   let shown = false;
   $effect(() => {
     gameStore.selectedDay;
+    gameStore.isRandom;
     days.length;
     const tile = scroller.querySelector("[aria-pressed='true']");
     const left = tile ? tile.offsetLeft - (scroller.clientWidth - tile.offsetWidth) / 2 : scroller.scrollWidth;
@@ -71,13 +72,19 @@
       </button>
     {/each}
 
-    <div class="next">
+    <!-- While the player waits for the next day, this offers a random level. -->
+    <button
+      class="next"
+      aria-pressed={gameStore.isRandom}
+      aria-label="Random level. Next puzzle in {timeToNextDay(gameStore.now)}"
+      onclick={() => gameStore.openRandomLevel()}
+    >
       <span class="weekday">Next in</span>
       <span class="countdown">
         {timeToNextDay(gameStore.now)}
         <img src={clockIcon} alt="" width="20" height="20" />
       </span>
-    </div>
+    </button>
   </div>
 </div>
 
@@ -115,13 +122,10 @@
     padding-block: 10px;
     border-radius: 14px;
     flex-shrink: 0;
-  }
-
-  .day {
     cursor: pointer;
     transition: background-color var(--fast) ease;
 
-    &:active .tile {
+    &:active :is(.tile, .countdown) {
       transform: scale(0.95);
     }
     &:focus-visible {
@@ -151,15 +155,19 @@
     transition: transform var(--fast) ease;
   }
 
+  .next {
+    padding-inline: 8px;
+  }
+
   /* Today stands out from missed days, selected or not. */
   .today .weekday,
-  .day[aria-pressed="true"] .weekday,
+  [aria-pressed="true"] :is(.weekday, .countdown),
   .today .tile,
   .day[aria-pressed="true"] .tile {
     color: var(--text-color-primary);
   }
 
-  .day[aria-pressed="true"] {
+  [aria-pressed="true"] {
     background: var(--surface-control);
 
     .tile {
@@ -204,20 +212,29 @@
     justify-content: center;
     gap: 4px;
     height: 56px;
+    font-size: var(--font-xl);
     font-weight: 700;
-    line-height: 19px;
+    line-height: 24px;
     white-space: nowrap;
     color: var(--text-color-secondary);
+    transition: transform var(--fast) ease;
+  }
+
+  [aria-pressed="true"] .countdown img {
+    filter: brightness(0);
   }
 
   @media (prefers-color-scheme: dark) {
     .countdown img {
       filter: brightness(1.92);
     }
+    [aria-pressed="true"] .countdown img {
+      filter: brightness(0) invert(1);
+    }
   }
 
   @media (hover: hover) {
-    .day:not([aria-pressed="true"]):hover {
+    :is(.day, .next):not([aria-pressed="true"]):hover {
       background: var(--surface-hover);
     }
   }

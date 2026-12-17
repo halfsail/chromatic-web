@@ -5,7 +5,7 @@ import { generatePuzzle, localDateKey, moveCost, starRating } from "$lib/utils/p
 import { addDays, dayRange, puzzleDate, streaks } from "$lib/utils/days.js";
 import { track } from "$lib/utils/analytics.js";
 
-const RANDOM_RANGE_DAYS = 365; // random levels come from the past year
+const RANDOM_RANGE_DAYS = 365; // random levels come from the year before the day list starts
 const TUTORIAL_SIZE = "easy"; // smaller board for someone's first puzzle
 
 const statusOf = (puzzle) => puzzle.status ?? "playing"; // rows from before `status` existed
@@ -170,6 +170,11 @@ class GameStore {
     return Boolean(this.puzzleState?.tutorial) && this.isPlaying;
   }
 
+  // A random level, rather than one from the day list.
+  get isRandom() {
+    return Boolean(this.puzzleState?.random);
+  }
+
   // ---- Timer ----
   // Total play time = saved elapsedMs + the currently running segment.
   get elapsedMs() {
@@ -253,7 +258,9 @@ class GameStore {
   // if it's untouched. The tutorial keeps its own size.
   async setPuzzleSize(puzzleSize) {
     await this.updateSettings({ puzzleSize });
-    if (this.puzzleState && !isUnderway(this.puzzleState) && !this.isTutorial) await this.selectDay(this.selectedDay);
+    if (!this.puzzleState || isUnderway(this.puzzleState) || this.isTutorial) return;
+    if (this.isRandom) this.#activate(this.#newRandom(this.selectedDay, puzzleSize));
+    else await this.selectDay(this.selectedDay);
   }
 
   // ---- Loading puzzles ----
@@ -297,16 +304,30 @@ class GameStore {
     if (request === this.#request) this.#activate(puzzle);
   }
 
-  // Start a past-year puzzle that hasn't been played yet. It's that day's own
-  // puzzle, so a win fills the day in, but it doesn't count toward the streak.
-  async playRandomLevel() {
-    const yesterday = addDays(localDateKey(), -1);
-    const days = dayRange(addDays(yesterday, 1 - RANDOM_RANGE_DAYS), yesterday);
+  // Show a random level without starting it: the unfinished one if there is one,
+  // otherwise a new one. Does nothing if one is already waiting to be played.
+  async openRandomLevel() {
+    if (this.isRandom && !this.isWon) return;
+    await this.pauseTimer();
+    const request = ++this.#request;
+    const saved = await db.puzzleState.filter((p) => p.random && p.moves > 0 && statusOf(p) === "playing").first();
+    const puzzle = saved ?? this.#newRandom(await this.#randomDay(), await this.#puzzleSize());
+    if (request === this.#request) this.#activate(puzzle);
+  }
+
+  // A day from before the player's first one that they haven't had yet, so random
+  // levels never use up a day in the list or count toward the streak.
+  async #randomDay() {
+    const last = addDays(this.firstDay, -1);
+    const days = dayRange(addDays(last, 1 - RANDOM_RANGE_DAYS), last);
     const played = new Set(await db.puzzleState.toCollection().primaryKeys());
     const unplayed = days.filter((day) => !played.has(day) && !this.wins.has(day));
     const pool = unplayed.length ? unplayed : days;
-    await this.selectDay(pool[Math.floor(Math.random() * pool.length)]);
-    this.play();
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  #newRandom(day, size) {
+    return { ...this.#newPuzzle(day, size), random: true };
   }
 
   // Restart the puzzle on screen from its original scramble, clearing moves,
@@ -315,7 +336,7 @@ class GameStore {
     const cur = this.puzzleState;
     if (!cur) return;
     await this.pauseTimer();
-    const puzzle = this.#newPuzzle(puzzleDate(cur.puzzleId), cur.difficulty);
+    const puzzle = { ...this.#newPuzzle(puzzleDate(cur.puzzleId), cur.difficulty), random: this.isRandom };
     await this.savePuzzleState(puzzle);
     this.#activate(puzzle, { started: true });
   }
