@@ -102,9 +102,17 @@ export const STAR_THRESHOLDS = [
   { stars: 2, maxOverPar: 5 },
 ];
 
-export function starRating(moves, par) {
+// Using any hints takes off one star, but a win always earns at least one.
+export function starRating(moves, par, hints = 0) {
   const over = moves - par;
-  return STAR_THRESHOLDS.find((t) => over <= t.maxOverPar)?.stars ?? 1;
+  const stars = STAR_THRESHOLDS.find((t) => over <= t.maxOverPar)?.stars ?? 1;
+  return hints > 0 ? Math.max(stars - 1, 1) : stars;
+}
+
+// How many moves a swap adds. The first hint costs a star instead (see
+// starRating), so only the ones after it count double.
+export function moveCost(isHint, hintsUsed) {
+  return isHint && hintsUsed > 0 ? 2 : 1;
 }
 
 const isSolved = (arr) => arr.every((v, i) => v === i);

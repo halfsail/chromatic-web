@@ -11,6 +11,7 @@
     <p><strong>Locked tiles</strong> are already in their correct positions. Use them to figure out the surrounding colors.</p>
     <p><strong>Swap tiles</strong> by tapping or dragging any unlocked tile to another</p>
     <p><strong>Watch the gradient</strong> flow horizontally and vertically through hue, saturation, and brightness</p>
+    <p><strong>Hints</strong> place a tile for you. Your first one costs a star, and each one after that counts as two swaps.</p>
 
   <h3>Tips</h3>
   <p><strong>Start with the locked tiles.</strong> Try to find tiles that are just a shade lighter or darker than the locked ones and place them adjacent.</p>

@@ -29,7 +29,7 @@
   const ratings = $derived.by(() => {
     const counts = [5, 4, 3, 2, 1].map((stars) => ({
       stars,
-      count: solved.filter((g) => (g.stars ?? starRating(g.attempts, g.par)) === stars).length,
+      count: solved.filter((g) => (g.stars ?? starRating(g.attempts, g.par, g.hints)) === stars).length,
     }));
     const most = Math.max(...counts.map((r) => r.count), 1);
     return counts.map((r) => ({ ...r, share: r.count / most }));

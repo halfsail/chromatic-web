@@ -1,7 +1,7 @@
 import { liveQuery } from "dexie";
 import { db } from "./db.js";
 import { ACHIEVEMENTS } from "./achievements.js";
-import { generatePuzzle, localDateKey, starRating } from "$lib/utils/puzzle.js";
+import { generatePuzzle, localDateKey, moveCost, starRating } from "$lib/utils/puzzle.js";
 import { addDays, dayRange, puzzleDate, streaks } from "$lib/utils/days.js";
 import { track } from "$lib/utils/analytics.js";
 
@@ -346,7 +346,7 @@ class GameStore {
       status: "won",
       moves: win.attempts,
       hints: win.hints ?? 0,
-      stars: win.stars ?? starRating(win.attempts, puzzle.par),
+      stars: win.stars ?? starRating(win.attempts, puzzle.par, win.hints),
       elapsedMs: win.timeMs ?? 0,
       completedAt: win.updatedAt ?? null,
     };
@@ -408,7 +408,7 @@ class GameStore {
     scramble,
     lockedIndexes: locks,
     // shuffledColors: scramble.map((t) => cur.palette[t]),
-    moves: cur.moves + 1,
+    moves: cur.moves + moveCost(hint, cur.hints ?? 0),
     hints: (cur.hints ?? 0) + (hint ? 1 : 0),
     elapsedMs: this.#takeElapsed(),
     updatedAt: Date.now(),
@@ -449,7 +449,7 @@ class GameStore {
     const dateCompleted = localDateKey();
     const cur = $state.snapshot(this.puzzleState);
     const day = puzzleDate(cur.puzzleId);
-    const stars = won ? starRating(cur.moves, cur.par) : 0;
+    const stars = won ? starRating(cur.moves, cur.par, cur.hints) : 0;
 
     const finished = {
       ...cur,

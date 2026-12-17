@@ -14,7 +14,7 @@
 
   // Wins saved before ratings existed have no `stars`, so work it out from moves.
   const rating = $derived(
-    gameStore.puzzleState.stars ?? starRating(gameStore.puzzleState.moves, gameStore.puzzleState.par),
+    gameStore.puzzleState.stars ?? starRating(gameStore.puzzleState.moves, gameStore.puzzleState.par, gameStore.puzzleState.hints),
   );
 
   // Puzzles saved before hint tracking have no `hints` field.

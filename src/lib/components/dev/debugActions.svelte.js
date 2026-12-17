@@ -14,7 +14,7 @@ export async function setStatus(status) {
   const next = {
     ...cur,
     status,
-    stars: status === "won" ? (cur.stars ?? starRating(cur.moves, cur.par)) : cur.stars,
+    stars: status === "won" ? (cur.stars ?? starRating(cur.moves, cur.par, cur.hints)) : cur.stars,
     completedAt: status === "playing" ? null : Date.now(),
     updatedAt: Date.now(),
   };
