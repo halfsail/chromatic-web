@@ -19,12 +19,13 @@ export function formatDay(key, options) {
   return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options }).format(new Date(key));
 }
 
-// Time until the next local midnight, e.g. "5 hr" or "12 min".
+// Time until the next local midnight, to the nearest hour, or in minutes for the
+// last hour: "5 hr", "12 min".
 export function timeToNextDay(now = Date.now()) {
   const d = new Date(now);
   const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
   const minutes = Math.max(1, Math.ceil((midnight - now) / 60_000));
-  return minutes >= 60 ? `${Math.floor(minutes / 60)} hr` : `${minutes} min`;
+  return minutes >= 60 ? `${Math.round(minutes / 60)} hr` : `${minutes} min`;
 }
 
 // Play time, e.g. 87000 → "1:27", 3723000 → "1:02:03".
