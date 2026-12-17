@@ -56,18 +56,20 @@ export function localDateKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-// Must be the first draw from the seeded rand so keyColorsForPuzzle can
-// reproduce a day's colors without generating the whole puzzle.
-function pickKeyColors(rand) {
-  const colorIndex = Math.floor(rand() * levels.length);
+// Goes through the palettes in order, one a day, the same for every board size.
+// Adding, removing or reordering levels changes the colors of
+// past days too.
+const FIRST_PALETTE_DAY = "2025-01-01";
+
+function pickKeyColors(dateKey) {
+  const days = Math.abs(Date.parse(dateKey) - Date.parse(FIRST_PALETTE_DAY)) / 86_400_000;
+  const colorIndex = days % levels.length;
   return { colorIndex, keyColors: levels[colorIndex] };
 }
 
 // Key colors for a puzzleId like "2026-10-11-medium".
 export function keyColorsForPuzzle(puzzleId) {
-  const dateKey = puzzleId.slice(0, 10);
-  const difficulty = puzzleId.slice(11);
-  return pickKeyColors(mulberry32(hashString(`${dateKey}:${difficulty}`))).keyColors;
+  return pickKeyColors(puzzleId.slice(0, 10)).keyColors;
 }
 
 // Fewest swaps that solve a scramble: tiles minus permutation cycles.
@@ -123,7 +125,7 @@ export function generatePuzzle(date, difficulty = "medium") {
   const rand = mulberry32(hashString(`${dateKey}:${difficulty}`));
 
   // 1. Pick the color palette for the day
-  const { colorIndex, keyColors } = pickKeyColors(rand);
+  const { colorIndex, keyColors } = pickKeyColors(dateKey);
   console.log(cols)
   const palette = getColors(keyColors, cols, rows); // full color matrix for rendering
 
