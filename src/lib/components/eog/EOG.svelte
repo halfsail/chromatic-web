@@ -1,7 +1,7 @@
 <script>
   import { gameStore } from "$lib/state/GameStore.svelte";
   import { starRating } from "$lib/utils/puzzle.js";
-  import { formatDay } from "$lib/utils/days.js";
+  import { formatDay, formatDuration } from "$lib/utils/days.js";
   import { sink } from "$lib/utils/transitions.js";
   import RoundBtn from "../buttons/RoundBtn.svelte";
   import starIcon from "$lib/assets/icons/star.svg";
@@ -20,14 +20,8 @@
   // Puzzles saved before hint tracking have no `hints` field.
   const hints = $derived(gameStore.puzzleState.hints ?? 0);
 
-  // Finished puzzles keep their final elapsedMs, e.g. 87000 → "1:27", 3723000 → "1:02:03".
-  const time = $derived.by(() => {
-    const total = Math.floor((gameStore.puzzleState.elapsedMs ?? 0) / 1000);
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = String(total % 60).padStart(2, "0");
-    return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
-  });
+  // Finished puzzles keep their final elapsedMs.
+  const time = $derived(formatDuration(gameStore.puzzleState.elapsedMs ?? 0));
 
   const stats = $derived([
     { label: "Time", icon: clockIcon, value: time, w: 14, h: 14 },

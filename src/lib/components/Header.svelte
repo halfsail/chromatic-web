@@ -6,8 +6,10 @@
     import RoundBtn from "./buttons/RoundBtn.svelte";
     import StreakBtn from "./buttons/StreakBtn.svelte";
     import SettingsDialog from "./modals/SettingsDialog.svelte";
+    import StatsDialog from "./modals/StatsDialog.svelte";
 
     let settings;
+    let stats;
 
     // A first-time player has no start screen to go back to yet.
     const canGoBack = $derived(gameStore.screen === "playing" && !gameStore.isTutorial);
@@ -27,7 +29,7 @@
 
     {#if !gameStore.isTutorial}
         <div class="streak">
-            <StreakBtn streak={gameStore.streak} />
+            <StreakBtn streak={gameStore.streak} onclick={() => stats.open()} />
         </div>
     {/if}
 
@@ -35,6 +37,7 @@
 </nav>
 
 <SettingsDialog bind:this={settings} />
+<StatsDialog bind:this={stats} />
 
 <style>
     /* Equal side columns keep the title centered whatever the streak's width. */

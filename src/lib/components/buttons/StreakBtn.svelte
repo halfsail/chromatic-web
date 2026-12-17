@@ -6,7 +6,7 @@
   let { streak, ...rest } = $props();
 </script>
 
-<Button hoverRadius="20px" aria-label="{streak} day streak" {...rest}>
+<Button hoverRadius="20px" aria-label="{streak} day streak, see stats" {...rest}>
   <span class="content">
     <Icon src={laurelIcon} />
     {streak}

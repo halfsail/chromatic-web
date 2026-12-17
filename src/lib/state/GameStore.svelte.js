@@ -74,7 +74,9 @@ class GameStore {
 
   // Counted live rather than read from stats, which only update on a win and
   // so can't tell that a streak has since lapsed.
-  streak = $derived(streaks(dailyWinDays(this.gameHistory), this.today).current);
+  #streaks = $derived(streaks(dailyWinDays(this.gameHistory), this.today));
+  streak = $derived(this.#streaks.current);
+  longestStreak = $derived(this.#streaks.max);
 
   #subs = [];
   #activeSub = null; // live query for the puzzle on screen

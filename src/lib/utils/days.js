@@ -27,6 +27,15 @@ export function timeToNextDay(now = Date.now()) {
   return minutes >= 60 ? `${Math.floor(minutes / 60)} hr` : `${minutes} min`;
 }
 
+// Play time, e.g. 87000 → "1:27", 3723000 → "1:02:03".
+export function formatDuration(ms) {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
 // Two wins belong to the same streak when every day between them was a
 // Saturday or Sunday: missing a weekend day doesn't break a streak.
 function connects(from, to) {
