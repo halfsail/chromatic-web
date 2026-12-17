@@ -5,10 +5,11 @@
 // Sliders are [value, min, max, step]. All times are in seconds.
 // Components read the plain values from `anim` below, never from `dials`.
 export const dials = {
-  // Everything that moves between the start, playing and win screens, as one.
+  // Moving between the start, playing and win screens.
   screenChange: {
     _collapsed: true,
-    curve: { type: "spring", visualDuration: 0.3, bounce: 0.5 },
+    curve: { type: "spring", visualDuration: 0.3, bounce: 0.5 }, // the board resizing
+    fade: { type: "spring", visualDuration: 0.3, bounce: 0 }, // Play button, results and day list; no bounce
     boardScale: [0.78, 0.5, 1, 0.01], // board's size off the playing screen; smaller still if space is tight
     drop: [49, 0, 160, 1], // px the leaving panels slide down
     shrink: [0.29, 0, 0.6, 0.01],

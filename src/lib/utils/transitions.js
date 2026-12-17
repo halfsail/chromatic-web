@@ -47,12 +47,12 @@ function deck(css) {
 }
 
 // Svelte transition: shrink, slide down and fade. Plays in reverse on the way
-// in. With reduced motion, only fades. The board resize shares its curve, so
-// everything that moves between screens reads as one.
+// in. With reduced motion, only fades. Has its own curve, without the bounce the
+// board has when it resizes.
 export function sink() {
   const still = prefersReducedMotion.current;
-  const { curve: transition, drop, shrink } = anim.screenChange;
-  const { ms, ease } = curve(transition);
+  const { fade, drop, shrink } = anim.screenChange;
+  const { ms, ease } = curve(fade);
   return {
     duration: ms,
     easing: ease,

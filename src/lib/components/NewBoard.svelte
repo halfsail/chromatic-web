@@ -69,7 +69,7 @@
         if (justWon) untrack(celebrate);
         if (!before || prefersReducedMotion.current) return;
         const after = pose();
-        const { ms, css } = untrack(() => curve(anim.screenChange.curve)); // as in sink()
+        const { ms, css } = untrack(() => curve(anim.screenChange.curve));
         const timing = { duration: ms, easing: css };
         moves = [
             container.animate({ transform: [before, after].map(({ scale }) => `scale(${scale})`) }, timing),
