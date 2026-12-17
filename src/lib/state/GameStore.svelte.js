@@ -34,7 +34,7 @@ const DEFAULT_SETTINGS = {
   hapticEnabled: true,
   puzzleSize: "medium",
   relaxedMode: false,
-  firstDay: null, // first day this player opened the game; the day list starts here
+  firstDay: null, // where the day list starts: the day this player first opened the game, or the day before if they got the tutorial
   updatedAt: Date.now(),
   dirty: false,
 };
@@ -253,8 +253,8 @@ class GameStore {
 
   // ---- Loading puzzles ----
 
-  // App entry point (call on mount): opens today's puzzle. `force` replaces
-  // today's progress with a fresh copy.
+  // App entry point (call on mount): opens today's puzzle, or the tutorial for
+  // a first-time player. `force` replaces today's progress with a fresh copy.
   async startNewPuzzle({ force = false } = {}) {
     await this.pauseTimer();
     const request = ++this.#request;
@@ -263,11 +263,25 @@ class GameStore {
     if (force) await db.puzzleState.delete(this.today);
 
     let puzzle = await this.#loadDay(this.today, { fresh: force });
-    // Nobody has won here yet: start them on the smaller board, with no start screen.
+    // Nobody has won here yet: start them on the tutorial, with no start screen.
     const tutorial = !isUnderway(puzzle) && (await db.gameHistory.count()) === 0;
-    if (tutorial) puzzle = { ...this.#newPuzzle(this.today, TUTORIAL_SIZE), tutorial };
+    if (tutorial) puzzle = await this.#loadTutorial();
     if (request !== this.#request) return;
     this.#activate(puzzle, { started: tutorial || isUnderway(puzzle) });
+  }
+
+  // The tutorial is yesterday's puzzle on a smaller board, so today's is still
+  // there to play afterwards. Picks up where the player left off after a reload.
+  async #loadTutorial() {
+    const day = addDays(this.today, -1);
+    // The day list starts at the player's first day, so make room for this one.
+    if (this.firstDay > day) {
+      await this.updateSettings({ firstDay: day });
+      this.firstDay = day;
+    }
+    const saved = await db.puzzleState.get(day);
+    if (saved?.moves > 0 && statusOf(saved) === "playing") return saved;
+    return { ...this.#newPuzzle(day, TUTORIAL_SIZE), tutorial: true };
   }
 
   // Show a day's board without starting it: untouched, partly solved or won.
