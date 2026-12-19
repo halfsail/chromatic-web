@@ -3,6 +3,7 @@
   import { starRating } from "$lib/utils/puzzle.js";
   import { formatDay, formatDuration } from "$lib/utils/days.js";
   import { recede } from "$lib/utils/transitions.js";
+  import { drawGradient } from "$lib/utils/gradient.js";
   import { anim } from "$lib/animations.svelte.js";
   import { curve } from "$lib/utils/curves.js";
   import RoundBtn from "../buttons/RoundBtn.svelte";
@@ -41,28 +42,10 @@
     { label: "Hints", icon: hintIcon, value: hints, w: 14, h: 14 },
   ]);
 
-  // The solved gradient as an image: paint one pixel per tile, then let the
-  // browser's smoothing blend them as it scales up.
   function gradientImage() {
-    const { cols, rows, palette } = gameStore.puzzleState;
-    const tiny = document.createElement("canvas");
-    tiny.width = cols;
-    tiny.height = rows;
-    const tctx = tiny.getContext("2d");
-    palette.forEach((color, i) => {
-      tctx.fillStyle = color;
-      tctx.fillRect(i % cols, Math.floor(i / cols), 1, 1);
-    });
-
-    const out = document.createElement("canvas");
-    out.width = 1080;
-    out.height = Math.round((1080 * rows) / cols);
-    const ctx = out.getContext("2d");
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    // Sample from pixel centers so the corner colors reach the image edges.
-    ctx.drawImage(tiny, 0.5, 0.5, cols - 1, rows - 1, 0, 0, out.width, out.height);
-    return new Promise((resolve) => out.toBlob(resolve, "image/png"));
+    const canvas = document.createElement("canvas");
+    drawGradient(canvas, gameStore.puzzleState, 1080);
+    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   }
 
   // Opens the device's share sheet, or downloads the image where there isn't one.

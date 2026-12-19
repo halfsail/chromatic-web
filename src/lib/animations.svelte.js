@@ -98,7 +98,7 @@ export const dials = {
     _collapsed: true,
     corners: [0.2, 0, 1, 0.01], // corners rounding while dragged
     lock: [0.2, 0, 1, 0.01],
-    boardFade: [0.35, 0, 2, 0.01], // board dimming on a win
+    boardFade: [0.35, 0, 2, 0.01], // tiles melting into the gradient on a win
   },
   // Settings, stats and help rising into place, and sinking back as they close.
   dialog: {

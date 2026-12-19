@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "@number-flow/svelte": "^0.3.9",
-    "canvas-confetti": "^1.9.3",
     "chroma-js": "^3.1.2",
     "dexie": "^4.4.6",
     "gsap": "^3.13.0",

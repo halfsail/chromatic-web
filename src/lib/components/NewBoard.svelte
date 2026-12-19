@@ -5,10 +5,10 @@
     import { dev } from "$app/environment";
     import { gameStore } from "$lib/state/GameStore.svelte";
     import chroma from "chroma-js";
-    import confetti from "canvas-confetti";
     import { prefersReducedMotion } from "svelte/motion";
     import { anim } from "$lib/animations.svelte.js";
     import { curve } from "$lib/utils/curves.js";
+    import { drawGradient } from "$lib/utils/gradient.js";
     import { playFeedback } from "$lib/utils/feedback.js";
     import { cardToBack, cardToTop } from "$lib/utils/transitions.js";
     import GameControls from "./GameControls.svelte";
@@ -21,6 +21,7 @@
     let card;
     let container;
     let glow;
+    let reveal;
 
     // Off the playing screen the board is the playing board scaled down as a whole,
     // so it keeps its proportions and changing screens only has to scale it. It's
@@ -60,14 +61,12 @@
     });
     $effect(() => {
         const { screen } = gameStore;
-        const justWon = screen === "win" && lastScreen === "playing";
         const isNew = !lastScreen;
         lastScreen = screen;
         for (const move of moves) move.cancel(); // so the board is measured where it settles
         moves = [];
         untrack(fit);
         if (isNew) return untrack(joinDeck);
-        if (justWon) untrack(celebrate);
         if (!before || prefersReducedMotion.current) return;
         const after = pose();
         const { ms, css } = untrack(() => curve(anim.screenChange.curve));
@@ -77,20 +76,6 @@
             card.animate({ rotate: [before, after].map(({ angle }) => `${angle}deg`) }, timing),
         ];
     });
-
-    // Only right after a win; coming back to a won day is quiet.
-    function celebrate() {
-        const { left, top, width, height } = container.getBoundingClientRect();
-        confetti({
-            colors: $state.snapshot(gameStore.puzzleState.keyColors),
-            origin: { x: (left + width / 2) / innerWidth, y: (top + height / 2) / innerHeight },
-            particleCount: 90,
-            spread: 110,
-            startVelocity: 32,
-            gravity: 0.8,
-            disableForReducedMotion: true,
-        });
-    }
 
     // Switching days replaces this whole component, so for a moment there are two
     // boards: this one leaving and its replacement. See cardToBack().
@@ -102,10 +87,10 @@
     const restAngle = (screen) => (screen === "win" ? anim.winCard.tilt : 0);
 
     // Runs just before the new board is added: take this one out of the layout,
-    // pinned where it is. Its gradients use page-wide colors, so keep a copy.
+    // pinned where it is. Its glow uses page-wide colors, so keep a copy.
     function pinSlot() {
         const { offsetTop: top, offsetLeft: left, offsetWidth: width, offsetHeight: height } = slot;
-        for (const el of [container, glow]) el.style.backgroundImage = getComputedStyle(el).backgroundImage;
+        glow.style.backgroundImage = getComputedStyle(glow).backgroundImage;
         slot.classList.add("leaving");
         Object.assign(slot.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px` });
     }
@@ -176,6 +161,7 @@
 
     onMount(() => {
         setLevelColors()
+        drawGradient(reveal, gameStore.puzzleState, 341); // ahead of time, so a win only has to fade it in
         didWin(); // solved, but closed before the win was recorded
         gsap.registerPlugin(Draggable);
 
@@ -434,6 +420,7 @@ async function didWin(timeMs) {
             </div>
         {/each}
     </section>
+    <canvas class="reveal" bind:this={reveal}></canvas>
 </section>
 </div>
 </div>
@@ -468,7 +455,7 @@ async function didWin(timeMs) {
         .boardContainer {
             height: var(--playingHeight);
             transform: scale(var(--scale, 1));
-            box-shadow: 0 13px 31px rgb(0 0 0 / 0.18);
+            --shadow: rgb(0 0 0 / 0.18);
         }
     }
 
@@ -528,16 +515,22 @@ async function didWin(timeMs) {
         display: grid;
         border-radius: var(--cornerRadius);
         background-color: var(--surface-raised);
-        box-shadow: inset 0 0 0 2px var(--surface-inset);
+        box-shadow: 0 13px 31px var(--shadow, transparent), inset 0 0 0 2px var(--surface-inset);
         transition: box-shadow 300ms ease;
     }
 
     .boardContainer.complete {
-        background: var(--levelGradient), var(--surface-raised); /* solid, to hide a card behind it */
         overflow: hidden;
         .board {
-            opacity: 0; /* the tiles melt into the gradient behind them */
             pointer-events: none;
+            visibility: hidden; /* once the gradient has covered it */
+            transition: visibility 0s var(--boardFade);
+        }
+        .reveal {
+            opacity: 1;
+        }
+        .swatch .lock {
+            opacity: 0; /* gone early, so they don't linger over the gradient */
         }
     }
 
@@ -548,6 +541,20 @@ async function didWin(timeMs) {
         grid-column: 1/-1;
         grid-row: 1/-1;
         border-radius: var(--cornerRadius);
+    }
+
+    /* The solved gradient, fading in over the tiles on a win. It's blended from
+       their own colors, so the edges between them seem to melt away. */
+    .reveal {
+        position: absolute;
+        z-index: 40; /* above any tile still raised */
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: var(--cornerRadius);
+        opacity: 0;
+        pointer-events: none;
+        will-change: opacity;
         transition: opacity var(--boardFade) ease-in-out;
     }
 
