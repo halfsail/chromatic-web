@@ -32,8 +32,8 @@ export const dials = {
   // one as that comes to the top, like moving a card to the bottom of a deck.
   dayChange: {
     _collapsed: true,
-    slideOut: { type: "easing", duration: 0.22, ease: [0.33, 1, 0.68, 1] },
-    tuckIn: { type: "easing", duration: 0.38, ease: [0.34, 1.3, 0.64, 1] },
+    slideOut: { type: "easing", duration: 0.15, ease: [0.33, 1, 0.68, 1] },
+    tuckIn: { type: "easing", duration: 0.25, ease: [0.34, 1.3, 0.64, 1] },
     distance: [0.45, 0, 1.2, 0.01], // as a share of the board's width
     tilt: [5, 0, 30, 0.5], // degrees, at the far end of the slide
     behindScale: [0.92, 0.5, 1, 0.01], // size of whichever card is underneath
@@ -41,15 +41,15 @@ export const dials = {
   // Timer and hint button popping in once the day list is mostly gone.
   controlsIn: {
     _collapsed: true,
-    curve: { type: "easing", duration: 0.42, ease: [0.34, 1.56, 0.64, 1] },
-    delay: [0.16, 0, 1, 0.01],
-    startScale: [0.8, 0, 1, 0.01],
+    curve: { type: "easing", duration: 0.25, ease: [0.34, 1.56, 0.64, 1] },
+    delay: [0.08, 0, 1, 0.01],
+    startScale: [0.95, 0, 1, 0.01],
   },
   // Tiles going from grey to color. Each waits a random time up to `stagger`.
   colorIn: {
     _collapsed: true,
-    duration: [0.45, 0, 2, 0.01],
-    stagger: [0.6, 0, 2, 0.01],
+    duration: [0.25, 0, 2, 0.01],
+    stagger: [0.2, 0, 2, 0.01],
   },
   drag: {
     _collapsed: true,
@@ -73,6 +73,21 @@ export const dials = {
     curve: { type: "easing", duration: 0.45, ease: [0.65, 0, 0.35, 1] },
     startScale: [1.15, 1, 1.6, 0.01],
   },
+  // A star shrinking away as the player runs out of swaps for it. The curve swells
+  // the star a little first.
+  starLost: {
+    _collapsed: true,
+    curve: { type: "easing", duration: 0.5, ease: [0.6, -0.5, 0.7, 0.3] },
+    turn: [-40, -180, 180, 5], // degrees
+  },
+  // The stars popping in one by one on the win screen, only right after a win.
+  starsIn: {
+    _collapsed: true,
+    curve: { type: "easing", duration: 0.35, ease: [0.34, 1.56, 0.64, 1] },
+    delay: [0.25, 0, 1, 0.01], // lets the panel arrive first
+    stagger: [0.06, 0, 0.3, 0.01],
+    startScale: [0.6, 0, 1, 0.01],
+  },
   // The pop when a tile lands in its correct place.
   settle: {
     _collapsed: true,
@@ -89,24 +104,30 @@ export const dials = {
   dialog: {
     _collapsed: true,
     enter: { type: "easing", duration: 0.35, ease: [0.22, 1, 0.36, 1] },
-    leave: { type: "easing", duration: 0.2, ease: [0.4, 0, 1, 1] },
+    leave: { type: "easing", duration: 0.2, ease: [0.22, 1, 0.36, 1] },
     scale: [0.94, 0.5, 1, 0.01], // size it starts from
     rise: [16, 0, 120, 1], // px
   },
-  // Buttons and hover states, as the --fast, --slow and --shoot-ease variables.
+  // Digits rolling over: the swaps left, and the date in the header.
+  numbers: {
+    _collapsed: true,
+    swaps: { type: "easing", duration: 0.2, ease: [0.23, 1, 0.32, 1] },
+    date: { type: "easing", duration: 0.25, ease: [0.23, 1, 0.32, 1] },
+  },
+  // Buttons and hover states, as the --fast, --slow and --hover-ease variables.
   interface: {
     _collapsed: true,
     fast: [0.15, 0, 1, 0.01],
-    slow: [0.55, 0, 2, 0.01],
+    slow: [0.25, 0, 2, 0.01],
     hoverCurve: {
       type: "select",
       options: [
         { value: "shoot", label: "Shoot ease" },
         { value: "custom", label: "Custom" },
       ],
-      default: "shoot",
+      default: "custom",
     },
-    customCurve: { type: "easing", duration: 0.55, ease: [0.68, -0.55, 0.27, 1.55] }, // only its shape is used
+    customCurve: { type: "easing", duration: 0.25, ease: [0.23, 1, 0.32, 1] }, // only its shape is used
   },
 };
 

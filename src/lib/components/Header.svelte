@@ -2,6 +2,8 @@
     import NumberFlow, { NumberFlowGroup } from "@number-flow/svelte";
     import { gameStore } from "$lib/state/GameStore.svelte";
     import { formatDay } from "$lib/utils/days.js";
+    import { anim } from "$lib/animations.svelte.js";
+    import { numberTiming } from "$lib/utils/curves.js";
     import settingsIcon from "$lib/assets/icons/settings.svg";
     import backIcon from "$lib/assets/icons/back.svg";
     import RoundBtn from "./buttons/RoundBtn.svelte";
@@ -16,6 +18,7 @@
     const canGoBack = $derived(gameStore.screen === "playing" && !gameStore.isTutorial);
     const month = $derived(formatDay(gameStore.selectedDay, { month: "short" }));
     const day = $derived(Number(formatDay(gameStore.selectedDay, { day: "numeric" })));
+    const timing = $derived(numberTiming(anim.numbers.date));
     const year = $derived(Number(formatDay(gameStore.selectedDay, { year: "numeric" })));
 </script>
 
@@ -39,8 +42,8 @@
             Random Level
         {:else}
             <NumberFlowGroup>
-                <NumberFlow value={day} prefix="{month} " suffix="," />
-                <NumberFlow value={year} format={{ useGrouping: false }} />
+                <NumberFlow value={day} prefix="{month} " suffix="," {...timing} />
+                <NumberFlow value={year} format={{ useGrouping: false }} {...timing} />
             </NumberFlowGroup>
         {/if}
     </p>

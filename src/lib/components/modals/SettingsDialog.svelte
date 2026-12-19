@@ -191,8 +191,8 @@
     border-radius: 27px;
     background: var(--surface-control);
     font-weight: 500;
-    text-box-trim: both;
-    text-box-edge: alphabetic;
+    text-box-trim: trim-both;
+    /*text-box-edge: alphabetic;*/
     color: var(--text-color-tile);
   }
 
@@ -206,14 +206,21 @@
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
+    position: relative;
 
+    /* Easier to tap: 45px tall, without moving anything */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -14px -8px;
+    }
     &:focus-visible {
       outline: 2px solid var(--text-color-primary);
       outline-offset: 2px;
     }
   }
 
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .size:not(:has(:checked)):hover .preview {
       background: var(--surface-control-hover);
     }

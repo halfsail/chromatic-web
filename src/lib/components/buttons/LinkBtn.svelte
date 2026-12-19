@@ -16,23 +16,24 @@
       font-weight: 500;
       color: var(--text-color-primary);
       border-bottom: 1px solid transparent;
-      transition: all 150ms ease;
+      transition: text-decoration-color 150ms ease;
       text-decoration: underline;
       text-underline-offset: 3px;
       text-decoration-thickness: 2px;
       text-decoration-color: var(--edge-link);
 
-      &:hover {
-          text-decoration-color: var(--text-color-primary);
-      }
       &:active {
           text-underline-offset: 1px;
       }
+      &:focus-visible {
+          outline: 2px solid var(--text-color-primary);
+          outline-offset: 4px;
+      }
   }
 
-
-    @media (hover: hover) {
-
-    }
-
+  @media (hover: hover) and (pointer: fine) {
+      button:hover {
+          text-decoration-color: var(--text-color-primary);
+      }
+  }
 </style>

@@ -2,7 +2,7 @@
   import chroma from "chroma-js";
   import lockIcon from "$lib/assets/icons/lock.svg";
   import starIcon from "$lib/assets/icons/star.svg";
-  import hintIcon from "$lib/assets/icons/hint.svg";
+  import hintIcon from "$lib/assets/icons/wand.svg";
   import Icon from "../Icon.svelte";
 
   // A small puzzle, scrambled and solved, blended from its four corners in the

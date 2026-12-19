@@ -87,26 +87,34 @@ export function minSwaps(scramble) {
   return scramble.length - cycles;
 }
 
-// Par = minimum swaps + 5, rounded up to the next multiple of 5.
-export function parFor(minMoves) {
-  return Math.ceil((minMoves + 5) / 5) * 5;
+// Par is the most swaps that still earn five stars: the fewest that solve the
+// board, which grows with its size, plus 5 to spare.
+export const parFor = (minMoves) => minMoves + 5;
+
+// Past par, stars go one at a time, evenly spaced: one every this many swaps.
+// Bigger boards get more room: 2 on 4×5, 3 on 5×6, 4 on 6×6 and 5 on 7×7.
+export function starStep(size) {
+  const { rows, cols, locks } = DIFFICULTY_LEVELS[size] ?? DIFFICULTY_LEVELS.medium;
+  return Math.round((rows * cols - locks) / 7);
 }
 
-// Star rating by swaps used over par. Each entry is the most extra swaps
-// that still earns those stars; anything beyond the last entry gets 1 star.
-// The last step (par + 5) matches the "swaps remaining" budget shown in play.
-export const STAR_THRESHOLDS = [
-  { stars: 5, maxOverPar: 0 },
-  { stars: 4, maxOverPar: 2 },
-  { stars: 3, maxOverPar: 4 },
-  { stars: 2, maxOverPar: 5 },
-];
+const MAX_STARS = 5;
+const starsForSwaps = (moves, par, size) => MAX_STARS - Math.max(Math.ceil((moves - par) / starStep(size)), 0);
 
 // Using any hints takes off one star, but a win always earns at least one.
-export function starRating(moves, par, hints = 0) {
-  const over = moves - par;
-  const stars = STAR_THRESHOLDS.find((t) => over <= t.maxOverPar)?.stars ?? 1;
-  return hints > 0 ? Math.max(stars - 1, 1) : stars;
+export function starRating(moves, par, hints = 0, size) {
+  return Math.max(starsForSwaps(moves, par, size) - (hints > 0 ? 1 : 0), 1);
+}
+
+// For the controls while playing: the stars a player can still earn, and how many
+// swaps they have left before losing the next one (null once only one is left).
+export function starsInPlay({ moves, par, hints, difficulty, scramble }) {
+  // It takes at least one more swap to finish, unless this one just did.
+  const atBest = isSolved(scramble) ? moves : moves + 1;
+  const stars = starRating(atBest, par, hints, difficulty);
+  if (stars === 1) return { stars, swapsLeft: null };
+  const lost = MAX_STARS - starsForSwaps(atBest, par, difficulty);
+  return { stars, swapsLeft: par + lost * starStep(difficulty) - moves };
 }
 
 // How many moves a swap adds. The first hint costs a star instead (see

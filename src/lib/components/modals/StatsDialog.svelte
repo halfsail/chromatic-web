@@ -26,7 +26,7 @@
   const ratings = $derived.by(() => {
     const counts = [1, 2, 3, 4, 5].map((stars) => ({
       stars,
-      count: solved.filter((g) => (g.stars ?? starRating(g.attempts, g.par, g.hints)) === stars).length,
+      count: solved.filter((g) => (g.stars ?? starRating(g.attempts, g.par, g.hints, g.puzzleId.slice(11))) === stars).length,
     }));
     const most = Math.max(...counts.map((r) => r.count), 1);
     return counts.map((r) => ({ ...r, share: r.count / most }));
@@ -53,30 +53,33 @@
     </div>
   </dl>
 
-  <dl class="averages">
-    <div>
-      <dt>Average time</dt>
-      <dd>{averageTime === null ? "–" : formatDuration(averageTime)}</dd>
-    </div>
-    <div>
-      <dt>Average moves</dt>
-      <dd>{averageMoves === null ? "–" : Math.round(averageMoves)}</dd>
-    </div>
-  </dl>
-
-  <hr />
-
-  <dl class="ratings" aria-label="Puzzles by star rating" style:--star={`url("${starIcon}")`}>
-    {#each ratings as { stars, count, share } (stars)}
-      <div class="rating">
-        <dt aria-label="{stars} {stars === 1 ? 'star' : 'stars'}"><span class="star"></span>{stars}</dt>
-        <dd>
-          {count}
-          <span class="bar" class:empty={!count} style:--share={share}></span>
-        </dd>
+  <!-- Relax Mode is about playing, not scoring, so it only keeps the tiles. -->
+  {#if !gameStore.settings.relaxedMode}
+    <dl class="averages">
+      <div>
+        <dt>Average time</dt>
+        <dd>{averageTime === null ? "–" : formatDuration(averageTime)}</dd>
       </div>
-    {/each}
-  </dl>
+      <div>
+        <dt>Average moves</dt>
+        <dd>{averageMoves === null ? "–" : Math.round(averageMoves)}</dd>
+      </div>
+    </dl>
+
+    <hr />
+
+    <dl class="ratings" aria-label="Puzzles by star rating" style:--star={`url("${starIcon}")`}>
+      {#each ratings as { stars, count, share } (stars)}
+        <div class="rating">
+          <dt aria-label="{stars} {stars === 1 ? 'star' : 'stars'}"><span class="star"></span>{stars}</dt>
+          <dd>
+            {count}
+            <span class="bar" class:empty={!count} style:--share={share}></span>
+          </dd>
+        </div>
+      {/each}
+    </dl>
+  {/if}
 </Dialog>
 
 <style>
@@ -126,7 +129,6 @@
 
   .tile {
     justify-content: center;
-    height: 56px;
     padding: 1rem .5rem;
     border-radius: 8px;
     background: var(--surface-tile);

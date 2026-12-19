@@ -2,7 +2,7 @@
 // +layout.svelte), so none of this ships in production builds.
 import { gameStore } from "$lib/state/GameStore.svelte";
 import { db } from "$lib/state/db.js";
-import { generatePuzzle, starRating } from "$lib/utils/puzzle.js";
+import { generatePuzzle, starRating, starStep } from "$lib/utils/puzzle.js";
 import { addDays, dayRange } from "$lib/utils/days.js";
 
 // Overwrite the on-screen puzzle's status without touching history or stats,
@@ -14,7 +14,7 @@ export async function setStatus(status) {
   const next = {
     ...cur,
     status,
-    stars: status === "won" ? (cur.stars ?? starRating(cur.moves, cur.par, cur.hints)) : cur.stars,
+    stars: status === "won" ? (cur.stars ?? starRating(cur.moves, cur.par, cur.hints, cur.difficulty)) : cur.stars,
     completedAt: status === "playing" ? null : Date.now(),
     updatedAt: Date.now(),
   };
@@ -65,7 +65,7 @@ export async function addPastDays(count, fill) {
 
 function fakeWin(day, size) {
   const { puzzleId, keyColors, par, minMoves } = generatePuzzle(day, size);
-  const attempts = par + Math.floor(Math.random() * 7);
+  const attempts = par + Math.floor(Math.random() * (starStep(size) * 4 + 2));
   return {
     puzzleId,
     keyColors,
@@ -76,7 +76,7 @@ function fakeWin(day, size) {
     hints: 0,
     par,
     minMoves,
-    stars: starRating(attempts, par),
+    stars: starRating(attempts, par, 0, size),
     timeMs: 60_000 + Math.floor(Math.random() * 240_000),
     updatedAt: Date.parse(day),
     debug: true,

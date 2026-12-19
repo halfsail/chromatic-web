@@ -7,15 +7,14 @@
 
     let { children } = $props(); // Svelte 5 syntax
 
-    // Button and hover timings, used all over the CSS. The default hover curve
-    // lives in global.css because its shape can't be written as a Bézier.
+    // Button and hover timings, used all over the CSS. The "shoot" curve lives
+    // in global.css because its shape can't be written as a Bézier.
     $effect.pre(() => {
         const { fast, slow, hoverCurve, customCurve } = anim.interface;
         const { style } = document.documentElement;
         style.setProperty('--fast', `${fast}s`);
         style.setProperty('--slow', `${slow}s`);
-        if (hoverCurve === 'custom') style.setProperty('--shoot-ease', curve(customCurve).css);
-        else style.removeProperty('--shoot-ease');
+        style.setProperty('--hover-ease', hoverCurve === 'custom' ? curve(customCurve).css : 'var(--shoot-ease)');
     });
 
     // Debug menu (Cmd+K) in development only. `dev` is replaced with `false`

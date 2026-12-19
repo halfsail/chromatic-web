@@ -3,6 +3,7 @@
   // Mounted from +layout.svelte only when `dev` is true.
   import { gameStore } from "$lib/state/GameStore.svelte";
   import AnimationPanel from "./AnimationPanel.svelte";
+  import { starStep } from "$lib/utils/puzzle.js";
   import * as debug from "./debugActions.svelte.js";
 
   let open = $state(false);
@@ -90,7 +91,8 @@
         <button onclick={() => run("Auto lose", () => debug.autoLose())}>Lose now</button>
       </div>
       <div class="row">
-        {#each [[5, 0], [4, 2], [3, 4], [2, 5], [1, 6]] as [stars, overPar]}
+        {#each [5, 4, 3, 2, 1] as stars}
+          {@const overPar = (5 - stars) * starStep(p?.difficulty)}
           <button title="Finish at par + {overPar}" onclick={() => run(`Win ${stars}★`, () => debug.autoWin(overPar))}>{stars}★</button>
         {/each}
       </div>

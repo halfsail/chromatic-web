@@ -41,7 +41,7 @@
 
   /* easeing */
   --gentle: 750ms;
-  /* --fast and --slow come from $lib/animations.svelte.js, set in +layout.svelte */
+  /* --fast, --slow and --hover-ease come from $lib/animations.svelte.js, set in +layout.svelte */
 
   /* global padding */
   --topBottomPadding: 1rem;
@@ -57,6 +57,7 @@
     linear-gradient(-45deg, var(--color3), transparent 75.71%);
 
   /* curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --spring-glide: linear(
     0,
     0.012 0.9%,
@@ -111,7 +112,7 @@
   --surface-solid: linear-gradient(to top, light-dark(var(--grey-9), #f4f4f5), light-dark(#2e3032, #f4f4f5)); /* main button */
   --on-solid: light-dark(var(--grey-0), #09090b); /* text on it */
   --surface-hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.05)); /* over the page */
-  --surface-backdrop: light-dark(rgb(255 255 255 / 0.2), rgb(0 0 0 / 0.2)); /* tints the blur behind dialogs */
+  --surface-backdrop: light-dark(rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.6)); /* tints the blur behind dialogs */
   --edge-control: light-dark(var(--grey-2), var(--grey-7)); /* outlined buttons */
   --edge-solid: var(--grey-10);
   --edge-tile: light-dark(var(--grey-4), #2c2c2c); /* day tiles */
@@ -127,6 +128,7 @@
   /* star rating */
   --star-filled: light-dark(#f09a00, #f5c542);
   --star-light: light-dark(#ffd45c, #fbe3a0); /* foot of the bars in the stats chart */
+  --star-inplay: light-dark(#2c2e30, var(--grey-0)); /* while playing; gold is for the result */
   --star-empty: light-dark(var(--grey-4), var(--grey-7));
   --surface-default: light-dark(rgb(255 255 255 / 0.9), rgb(0 0 0 / 0.8));
   --surface-inset: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
@@ -141,14 +143,6 @@
   navigation: auto;
 }
 
-.bricolage-grotesque {
-  font-family: "Cortado Sans", sans-serif;
-  font-style: normal;
-
-  font-optical-sizing: auto;
-  font-variation-settings: "wdth" 100;
-}
-
 html,
 body {
   overflow: hidden;
@@ -157,6 +151,7 @@ body {
   color: var(--text-color-secondary);
   font-size: 16px;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* pinch zooms, but quick taps on a button don't */
 }
 
 html * {
@@ -171,7 +166,7 @@ body {
   margin: 0;
   background: var(--surface-page);
   user-select: none;
-  font-family: "system-ui", "Inter", sans-serif; /* Set a global font */
+  font-family: system-ui, "Inter", sans-serif; /* Set a global font */
 }
 
 h1,
@@ -182,7 +177,6 @@ h5,
 h6 {
   color: var(--text-color-primary);
   letter-spacing: 0.02em;
-  font-family: "Cortado Sans", system-ui, sans-serif;
   font-weight: 450;
 }
 h1 {

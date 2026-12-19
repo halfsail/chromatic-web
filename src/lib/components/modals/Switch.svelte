@@ -93,7 +93,7 @@
     }
   }
 
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     label:hover input::before {
       box-shadow: 0 0 0 8px rgb(from var(--switch-off) r g b / 0.16);
     }

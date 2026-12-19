@@ -276,7 +276,7 @@
     }
   }
 
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     :is(.day, .next):not([aria-pressed="true"]):hover {
       background: var(--surface-hover);
     }

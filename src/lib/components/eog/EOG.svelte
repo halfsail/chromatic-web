@@ -3,21 +3,30 @@
   import { starRating } from "$lib/utils/puzzle.js";
   import { formatDay, formatDuration } from "$lib/utils/days.js";
   import { recede } from "$lib/utils/transitions.js";
+  import { anim } from "$lib/animations.svelte.js";
+  import { curve } from "$lib/utils/curves.js";
   import RoundBtn from "../buttons/RoundBtn.svelte";
   import starIcon from "$lib/assets/icons/star.svg";
   import clockIcon from "$lib/assets/icons/clock.svg";
   import movesIcon from "$lib/assets/icons/moves.svg";
-  import hintIcon from "$lib/assets/icons/hint-small.svg";
+  import hintIcon from "$lib/assets/icons/wand-small.svg";
   import shareIcon from "$lib/assets/icons/share.svg";
 
   const STARS = 5;
+
+  // The stars pop in right after a win; coming back to a won day is quiet.
+  const justWon = Date.now() - (gameStore.puzzleState.completedAt ?? 0) < 1000;
+  const pop = $derived.by(() => {
+    const { ms, css } = curve(anim.starsIn.curve);
+    return `${ms}ms ${css}`;
+  });
 
   // Relax Mode leaves just the share button.
   const relaxed = $derived(gameStore.settings.relaxedMode);
 
   // Wins saved before ratings existed have no `stars`, so work it out from moves.
   const rating = $derived(
-    gameStore.puzzleState.stars ?? starRating(gameStore.puzzleState.moves, gameStore.puzzleState.par, gameStore.puzzleState.hints),
+    gameStore.puzzleState.stars ?? starRating(gameStore.puzzleState.moves, gameStore.puzzleState.par, gameStore.puzzleState.hints, gameStore.puzzleState.difficulty),
   );
 
   // Puzzles saved before hint tracking have no `hints` field.
@@ -29,7 +38,7 @@
   const stats = $derived([
     { label: "Time", icon: clockIcon, value: time, w: 14, h: 14 },
     { label: "Moves", icon: movesIcon, value: gameStore.puzzleState.moves, w: 14, h: 14 },
-    { label: "Hints", icon: hintIcon, value: hints, w: 11.9592, h: 11.9591 },
+    { label: "Hints", icon: hintIcon, value: hints, w: 14, h: 14 },
   ]);
 
   // The solved gradient as an image: paint one pixel per tile, then let the
@@ -82,9 +91,17 @@
 <section class="eog" transition:recede>
   <div class="result" class:relaxed>
     {#if !relaxed}
-      <div class="stars" role="img" aria-label="{rating} out of {STARS} stars" style:--star={`url("${starIcon}")`}>
+      <div
+        class="stars"
+        class:justWon
+        role="img"
+        aria-label="{rating} out of {STARS} stars"
+        style:--star={`url("${starIcon}")`}
+        style:--pop={pop}
+        style:--startScale={anim.starsIn.startScale}
+      >
         {#each { length: STARS }, i}
-          <span class="star" class:filled={i < rating}></span>
+          <span class="star" class:filled={i < rating} style:--delay="{anim.starsIn.delay + i * anim.starsIn.stagger}s"></span>
         {/each}
       </div>
     {/if}
@@ -140,6 +157,24 @@
 
     &.filled {
       background-color: var(--star-filled);
+    }
+  }
+
+  .justWon .star.filled {
+    animation: pop var(--pop) var(--delay) backwards;
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(var(--startScale));
+    }
+  }
+
+  /* Only fade */
+  @media (prefers-reduced-motion: reduce) {
+    .stars {
+      --startScale: 1 !important;
     }
   }
 

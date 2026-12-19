@@ -176,6 +176,7 @@
 
     onMount(() => {
         setLevelColors()
+        didWin(); // solved, but closed before the win was recorded
         gsap.registerPlugin(Draggable);
 
         const instances = Draggable.create(itemElements, {
@@ -213,6 +214,7 @@
                     this.target.classList.remove("dragging");
                     if (Math.hypot(drop.x, drop.y) < TAP_SLOP) return tap(from, { quiet: true });
                     selected = null;
+                    if (reduceMotion()) return; // it's already back
                     const { seconds, ease } = curve(anim.drag.missedDrop);
                     gsap.fromTo(
                         this.target,
@@ -305,6 +307,13 @@
         }
         if (reduceMotion()) return;
 
+        // Either tile may still be on its way from an earlier swap, so start from
+        // where it is now. (A dragged one is already back in its slot; see `drop`.)
+        const [atA, atB] = [a, b].map((el) => ({
+            x: gsap.getProperty(el, "x"),
+            y: gsap.getProperty(el, "y"),
+            scale: gsap.getProperty(el, "scaleX"),
+        }));
         const dx = a.offsetLeft - b.offsetLeft;
         const dy = a.offsetTop - b.offsetTop;
         const { seconds, ease } = curve(hint ? anim.hint.curve : anim.swap.curve);
@@ -312,9 +321,9 @@
 
         // `to` now shows the color that came from `from` (the dragged one). It
         // starts where it was dropped, usually close by, so its arc is small.
-        arcHome(b, { x: dx + drop.x, y: dy + drop.y }, { ...tween, fromScale: hint ? anim.hint.startScale : lifted || 1, zIndex: 30 });
+        arcHome(b, { x: dx + atA.x + drop.x, y: dy + atA.y + drop.y }, { ...tween, fromScale: hint ? anim.hint.startScale : lifted || atA.scale, zIndex: 30 });
         // The displaced color makes the long trip back, hopping slightly as it goes.
-        arcHome(a, { x: -dx, y: -dy }, { ...tween, fromScale: hint ? anim.hint.startScale : 1, lift: anim.swap.lift, zIndex: 20 });
+        arcHome(a, { x: atB.x - dx, y: atB.y - dy }, { ...tween, fromScale: hint ? anim.hint.startScale : atB.scale, lift: anim.swap.lift, zIndex: 20 });
 
         // little settle pop on tiles that just landed in place
         for (const [el, pos] of [[a, from], [b, to]]) {
@@ -343,8 +352,15 @@
         const saved = gameStore.applyScramble(grid, [...locks].sort((a, b) => a - b), { hint: animation.hint });
         animateSwap(from, to, animation);
         playFeedback(solved ? "win" : placed ? "correct" : "swap");
+        const timeMs = gameStore.elapsedMs;
         await saved;
-        await didWin();
+        if (!solved) return;
+        // Let the last tile land and pop before the win screen takes over.
+        if (!reduceMotion()) {
+            const { seconds } = curve(animation.hint ? anim.hint.curve : anim.swap.curve);
+            await new Promise((done) => setTimeout(done, (seconds + anim.settle.duration * 2) * 1000));
+        }
+        await didWin(timeMs);
     }
 
 function getHint() {
@@ -361,11 +377,11 @@ function getHint() {
     swapColors(index, tile, { hint: true });
 }
 
-async function didWin() {
+async function didWin(timeMs) {
     const scramble = gameStore.puzzleState.scramble;
     const isComplete = scramble.every((tile, index) => tile === index);
     if (isComplete) {
-        await gameStore.recordGameCompletion({ won: true });
+        await gameStore.recordGameCompletion({ won: true, timeMs });
     }
 }
 
@@ -513,7 +529,6 @@ async function didWin() {
         border-radius: var(--cornerRadius);
         background-color: var(--surface-raised);
         box-shadow: inset 0 0 0 2px var(--surface-inset);
-        filter: hue-rotate(var(--hueRotate));
         transition: box-shadow 300ms ease;
     }
 
@@ -521,14 +536,8 @@ async function didWin() {
         background: var(--levelGradient), var(--surface-raised); /* solid, to hide a card behind it */
         overflow: hidden;
         .board {
-            filter: blur(40px) saturate(1.1);
-            opacity: .25;
-            overflow: hidden;
+            opacity: 0; /* the tiles melt into the gradient behind them */
             pointer-events: none;
-        }
-
-        .lock {
-          display: none;
         }
     }
 
@@ -539,12 +548,7 @@ async function didWin() {
         grid-column: 1/-1;
         grid-row: 1/-1;
         border-radius: var(--cornerRadius);
-        transform: scaleY(1);
         transition: opacity var(--boardFade) ease-in-out;
-
-        @starting-style {
-            transform: scaleY(0);
-        }
     }
 
     .swatch {
@@ -553,12 +557,10 @@ async function didWin() {
         position: relative;
         transform-origin: center center;
         transition:
-            box-shadow,
             scale var(--fast) ease,
-            background,
             /* each tile colors in after its own random delay */
             filter var(--colorIn) ease var(--colorDelay, 0s),
-            border-radius var(--tileCorners) var(--shoot-ease);
+            border-radius var(--tileCorners) var(--ease-out);
         will-change: transform;
         background-color: var(--background);
         /* Tile edges often land between pixels, above all while the board is
@@ -578,7 +580,7 @@ async function didWin() {
             background-color: white;
             opacity: 0;
             transform: scale(0.5);
-            transition: all var(--tileLock) var(--shoot-ease);
+            transition: opacity var(--tileLock) var(--ease-out), transform var(--tileLock) var(--ease-out);
         }
 
         .lock.onLight {
@@ -604,6 +606,9 @@ async function didWin() {
     /* Start screen: a grey preview of the puzzle with only the locked tiles in
        color. Greys are squeezed into a light range (about #9a to #f4) so dark
        palettes don't look gloomy and the locked colors stand out. */
+    .screen-start .swatch {
+        transition-delay: 0s; /* going back, they all fade at once */
+    }
     .screen-start .swatch:not(.locked) {
         filter: grayscale(1) contrast(0.25) brightness(1.54);
     }
@@ -645,7 +650,21 @@ async function didWin() {
         z-index: 15;
         scale: var(--selectedScale);
         border-radius: 10px;
+    }
+
+    /* Its ring fades in as the tile grows, and goes at once when it's swapped. */
+    .swatch::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
         box-shadow: 0 0 0 3px white, 0 4px 14px 3px rgb(0 0 0 / 0.35);
+        opacity: 0;
+        pointer-events: none;
+    }
+    .swatch.selected::after {
+        opacity: 1;
+        transition: opacity var(--fast) ease;
     }
 
     .swatch.dragover {
@@ -676,7 +695,7 @@ async function didWin() {
         z-index: 10;
     }
 
-    @media (hover: hover) {
+    @media (hover: hover) and (pointer: fine) {
         .screen-playing .swatch:not(.locked):hover {
             z-index: 10;
             border: 1px solid rgba(0, 0, 0, 0.35);

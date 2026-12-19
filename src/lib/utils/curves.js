@@ -45,6 +45,12 @@ function spring({ visualDuration, bounce = 0, stiffness = 200, damping = 25, mas
   };
 }
 
+// The same, as props for NumberFlow.
+export function numberTiming(transition) {
+  const { ms: duration, css: easing } = curve(transition);
+  return { transformTiming: { duration, easing }, opacityTiming: { duration, easing } };
+}
+
 // `seconds` for GSAP, `ms` for Svelte and WAAPI, `ease` as a function, and
 // `css` as a timing function.
 export function curve(transition) {

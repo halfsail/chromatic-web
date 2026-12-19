@@ -79,7 +79,7 @@ import EOG from '$lib/components/eog/EOG.svelte';
             calc(var(--topBottomPadding) + env(safe-area-inset-bottom));
         gap: var(--boardGaps);
         color: var(--text-color-primary);
-        filter: hue-rotate(var(--hueRotate, 0deg));
+        isolation: isolate; /* keeps the board's glow above the page background */
     }
 
     .lobby {

@@ -367,7 +367,7 @@ class GameStore {
       status: "won",
       moves: win.attempts,
       hints: win.hints ?? 0,
-      stars: win.stars ?? starRating(win.attempts, puzzle.par, win.hints),
+      stars: win.stars ?? starRating(win.attempts, puzzle.par, win.hints, puzzle.difficulty),
       elapsedMs: win.timeMs ?? 0,
       completedAt: win.updatedAt ?? null,
     };
@@ -446,14 +446,14 @@ class GameStore {
     return {
       puzzle_date: day,
       puzzle_size: puzzle.difficulty,
-      is_daily: this.#countsAsDaily(day),
+      is_daily: this.#onItsDay(day),
       is_tutorial: Boolean(puzzle.tutorial),
     };
   }
 
-  // Only a day's puzzle played on that day counts toward the streak. One opened
+  // Whether a day's puzzle is being played on that day, for analytics. One opened
   // before midnight and finished just after still counts.
-  #countsAsDaily(day) {
+  #onItsDay(day) {
     const today = localDateKey();
     return day === today || (day === addDays(today, -1) && this.#openedOn === day);
   }
@@ -470,7 +470,7 @@ class GameStore {
     const dateCompleted = localDateKey();
     const cur = $state.snapshot(this.puzzleState);
     const day = puzzleDate(cur.puzzleId);
-    const stars = won ? starRating(cur.moves, cur.par, cur.hints) : 0;
+    const stars = won ? starRating(cur.moves, cur.par, cur.hints, cur.difficulty) : 0;
 
     const finished = {
       ...cur,
@@ -488,7 +488,9 @@ class GameStore {
       puzzleId: cur.puzzleId,
       keyColors: cur.keyColors,
       dateCompleted,
-      daily: this.#countsAsDaily(day), // only daily wins count toward the streak
+      // Any day's puzzle counts toward the streak whenever it's won, so playing a
+      // missed day repairs it. Random levels don't.
+      daily: !cur.random,
       won,
       attempts: cur.moves,
       hints: cur.hints ?? 0,
@@ -575,7 +577,7 @@ class GameStore {
   }
 }
 
-// Days whose daily was won on the day.
+// Days whose puzzle was won, on the day or later. Leaves out random levels.
 function dailyWinDays(history) {
   return history.filter((g) => g.won && g.daily !== false).map((g) => puzzleDate(g.puzzleId));
 }

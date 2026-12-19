@@ -46,7 +46,7 @@ function connects(from, to) {
   return true;
 }
 
-// `days`: dates whose daily was won. The current streak survives until a
+// `days`: dates whose puzzle was won, on the day or later. The current streak survives until a
 // weekday goes by unplayed; `today` itself isn't missed yet.
 export function streaks(days, today) {
   let run = 0;

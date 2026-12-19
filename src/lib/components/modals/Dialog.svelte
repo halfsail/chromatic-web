@@ -59,8 +59,8 @@
 
   dialog::backdrop {
     background: var(--surface-backdrop);
-    -webkit-backdrop-filter: blur(80px) saturate(1.5);
-    backdrop-filter: blur(80px) saturate(1.5);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    backdrop-filter: blur(16px) saturate(1.5);
   }
 
   /* Closed, which is also where it opens from. `display` and `overlay` keep it

@@ -1,16 +1,23 @@
 <script>
     import { gameStore } from "$lib/state/GameStore.svelte";
-    import Timer from "./Timer.svelte";
-    import RoundBtn from "./buttons/RoundBtn.svelte";
+    import Button from "./buttons/Button.svelte";
+    import Icon from "./Icon.svelte";
+    import RankBar from "./RankBar.svelte";
     import NumberFlow from "@number-flow/svelte";
     import { scale } from "svelte/transition";
     import { prefersReducedMotion } from "svelte/motion";
     import { anim } from "$lib/animations.svelte.js";
-    import { curve } from "$lib/utils/curves.js";
-    import hintIcon from "$lib/assets/icons/hint.svg";
+    import { curve, numberTiming } from "$lib/utils/curves.js";
+    import { starsInPlay } from "$lib/utils/puzzle.js";
+    import hintIcon from "$lib/assets/icons/wand.svg";
     let { getHint } = $props();
 
-    const movesLeft = $derived(Math.max((gameStore.puzzleState.par + 5) - gameStore.puzzleState.moves, 0));
+    const rank = $derived(starsInPlay(gameStore.puzzleState));
+
+    // Once there's nothing left to lose the count fades out, still reading
+    // "1 swap left for 2 stars".
+    const swapsLeft = $derived(rank.swapsLeft ?? 1);
+    const starsKept = $derived(Math.max(rank.stars, 2));
 
     function popIn(node) {
         const { curve: transition, delay, startScale } = anim.controlsIn;
@@ -33,22 +40,16 @@
 >
     {#if gameStore.settings.relaxedMode === false}
     <div class="col">
-        <p class="timer"><Timer /></p>
-        {#if movesLeft > 1}
-        <p class="par"><NumberFlow value={movesLeft} /> swaps remaining</p>
-        {:else}
-        <p class="par"><NumberFlow value={gameStore.puzzleState.moves} /> swaps used</p>
-        {/if}
+        <RankBar stars={rank.stars} />
+        <p class="swaps" class:spent={rank.swapsLeft === null} aria-hidden={rank.swapsLeft === null}>
+            <NumberFlow value={swapsLeft} {...numberTiming(anim.numbers.swaps)} /> {swapsLeft === 1 ? "swap" : "swaps"} left for {starsKept} stars
+        </p>
     </div>    
     {/if}
 
-    <RoundBtn
-        label="Hint"
-        icon={{ src: hintIcon, width: 20.5014, height: 20.5014 }}
-        width="108px"
-        height="56px"
-        onclick={getHint}
-    />
+    <Button width="108px" height="56px" onclick={getHint}>
+        <span class="hint"><Icon src={hintIcon} />Hint</span>
+    </Button>
 </section>
 {/if}
 
@@ -56,19 +57,20 @@
 <style>
     .controlContainer {
         width: 100%;
-        max-width: 300px;
+        max-width: 341px; /* the board's */
         height: var(--controlsHeight);
         margin: 0 auto;
-        padding: 1rem 0.5rem;
+        padding: 1rem 0 1rem 1rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 2rem;
+        gap: 1rem;
         flex-shrink: 0;
 
         /* Just the hint button */
         &.relaxed {
             justify-content: center;
+            padding-left: 0;
         }
     }
 
@@ -76,21 +78,31 @@
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 4px;
+        gap: 8px;
 
         p {
             line-height: normal;
         }
 
-        .timer {
-            font-weight: 700;
-            font-size: var(--font-xl);
-            color: var(--text-color-primary);
-        }
-
-        .par {
+        .swaps {
             font-size: var(--font-sm);
             color: var(--text-color-secondary);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            transition: opacity 300ms ease;
+
+            &.spent {
+                opacity: 0;
+            }
         }
+    }
+
+    .hint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-right: 2px; /* evens out the space around the icon */
+        font-size: var(--font-sm);
+        font-weight: 500;
     }
 </style>

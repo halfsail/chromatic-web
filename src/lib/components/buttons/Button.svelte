@@ -30,12 +30,12 @@
     color: var(--text-color-primary);
     white-space: nowrap;
     cursor: pointer;
-    transition: border-radius var(--slow) var(--shoot-ease), background-color var(--fast) ease, transform var(--fast) ease;
+    transition: border-radius var(--slow) var(--hover-ease), background-color var(--fast) ease, transform var(--fast) ease;
     text-box-trim: both;
     text-box-edge: alphabetic;
 
     &:active {
-      transform: scale(var(--pressScale, 0.92));
+      transform: scale(0.96);
     }
     &:focus-visible {
       outline: 2px solid var(--text-color-primary);
@@ -57,13 +57,12 @@
   }
 
   .solid {
-    --pressScale: 0.96; /* it's wide, so a little goes a long way */
     border-color: var(--edge-solid);
     background: var(--surface-solid);
     color: var(--on-solid);
   }
 
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     button:hover {
       border-radius: var(--hoverRadius);
     }
