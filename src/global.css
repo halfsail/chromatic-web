@@ -107,6 +107,7 @@
   --surface-raised: light-dark(var(--grey-0), #191919); /* dialogs, behind the board */
   --surface-control: light-dark(var(--grey-2), #2c2c2c); /* grey buttons, the selected day */
   --surface-control-hover: light-dark(var(--grey-3), var(--grey-7));
+  --surface-tile: light-dark(var(--grey-1), #242424); /* stat tiles, over a dialog */
   --surface-solid: linear-gradient(to top, light-dark(var(--grey-9), #f4f4f5), light-dark(#2e3032, #f4f4f5)); /* main button */
   --on-solid: light-dark(var(--grey-0), #09090b); /* text on it */
   --surface-hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.05)); /* over the page */
