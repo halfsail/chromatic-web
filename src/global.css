@@ -111,16 +111,23 @@
   --surface-solid: linear-gradient(to top, light-dark(var(--grey-9), #f4f4f5), light-dark(#2e3032, #f4f4f5)); /* main button */
   --on-solid: light-dark(var(--grey-0), #09090b); /* text on it */
   --surface-hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.05)); /* over the page */
-  --surface-backdrop: rgb(0 0 0 / 0.35); /* behind dialogs */
+  --surface-backdrop: light-dark(rgb(255 255 255 / 0.2), rgb(0 0 0 / 0.2)); /* tints the blur behind dialogs */
   --edge-control: light-dark(var(--grey-2), var(--grey-7)); /* outlined buttons */
   --edge-solid: var(--grey-10);
   --edge-tile: light-dark(var(--grey-4), #2c2c2c); /* day tiles */
   --edge-tile-selected: light-dark(var(--grey-4), #191919);
+  --edge-selected: light-dark(var(--grey-7), var(--grey-0)); /* ring around the chosen puzzle size */
+  --edge-dialog: light-dark(rgb(0 0 0 / 0.01), rgb(0 0 0 / 0.5));
   --edge-link: light-dark(var(--grey-5), var(--grey-7)); /* underlines */
 
+  /* switches */
+  --switch-on: #4bc689;
+  --switch-off: var(--grey-5); /* outline and handle */
+
   /* star rating */
-  --star-filled: #e8de55;
-  --star-empty: light-dark(var(--grey-3), #2c2c2c);
+  --star-filled: light-dark(#f09a00, #f5c542);
+  --star-light: light-dark(#ffd45c, #fbe3a0); /* foot of the bars in the stats chart */
+  --star-empty: light-dark(var(--grey-4), var(--grey-7));
   --surface-default: light-dark(rgb(255 255 255 / 0.9), rgb(0 0 0 / 0.8));
   --surface-inset: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
   --surface-inset-hover: light-dark(rgb(0 0 0 / 0.15), rgb(255 255 255 / 0.15));

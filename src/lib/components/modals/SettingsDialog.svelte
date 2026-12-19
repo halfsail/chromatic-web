@@ -1,14 +1,12 @@
 <script>
+  import { version } from "$app/environment";
   import { gameStore } from "$lib/state/GameStore.svelte";
   import { DIFFICULTY_LEVELS } from "$lib/utils/puzzle.js";
+  import { SIZE_PREVIEWS } from "$lib/utils/sizePreviews.js";
   import { canVibrate, playFeedback } from "$lib/utils/feedback.js";
   import Dialog from "./Dialog.svelte";
   import HelpDialog from "./HelpDialog.svelte";
   import Switch from "./Switch.svelte";
-  import LinkBtn from "../buttons/LinkBtn.svelte";
-  import PillBtn from "../buttons/PillBtn.svelte";
-
-  const SIZE_NAMES = { easy: "Small", normal: "Normal", medium: "Medium", hard: "Large" };
 
   let dialog;
   let help;
@@ -39,11 +37,11 @@
   }
 </script>
 
-<Dialog bind:this={dialog} label="Settings" onclose={() => helpOpen || gameStore.resumeTimer()}>
+<Dialog bind:this={dialog} label="Settings" width="340px" gap="24px" onclose={() => helpOpen || gameStore.resumeTimer()}>
   <h2>Settings</h2>
 
   <fieldset>
-    <legend>Puzzle size</legend>
+    <legend>Puzzle Size</legend>
     <div class="sizes">
       {#each Object.entries(DIFFICULTY_LEVELS) as [size, { cols, rows }] (size)}
         <label class="size">
@@ -54,26 +52,37 @@
             checked={gameStore.settings.puzzleSize === size}
             onchange={() => gameStore.setPuzzleSize(size)}
           />
-          <span class="name">{SIZE_NAMES[size]}</span>
-          <span class="grid">{cols} × {rows}</span>
+          <span class="preview">
+            <span class="board" style:--cols={cols} style:--rows={rows}>
+              {#each SIZE_PREVIEWS[size] as color}
+                <span style:background={color}></span>
+              {/each}
+            </span>
+          </span>
+          <span class="grid">{cols}×{rows}</span>
         </label>
       {/each}
     </div>
-    <p class="note">For puzzles you haven't started yet.</p>
   </fieldset>
 
   <div class="switches">
-    <Switch label="Sound" checked={gameStore.settings.soundEnabled} onchange={(on) => toggle("soundEnabled", on)} />
+    <Switch label="Sound Effects" checked={gameStore.settings.soundEnabled} onchange={(on) => toggle("soundEnabled", on)} />
     {#if showVibration}
-      <Switch label="Vibration" checked={gameStore.settings.hapticEnabled} onchange={(on) => toggle("hapticEnabled", on)} />
+      <Switch label="Haptic Feedback" checked={gameStore.settings.hapticEnabled} onchange={(on) => toggle("hapticEnabled", on)} />
     {/if}
+    <Switch
+      label="Relax Mode"
+      description="Remove all stats from game"
+      checked={gameStore.settings.relaxedMode}
+      onchange={(relaxedMode) => gameStore.updateSettings({ relaxedMode })}
+    />
   </div>
 
-  <div class="help">
-    <LinkBtn label="How To Play" onclick={openHelp} />
-  </div>
-
-  <PillBtn label="Done" width="100%" onclick={() => dialog.close()} />
+  <footer>
+    <span class="version">v{version}</span>
+    <button onclick={openHelp}>How to play</button>
+    <a href="https://feyder.co" target="_blank" rel="noopener">Feyder.co</a>
+  </footer>
 </Dialog>
 
 <HelpDialog bind:this={help} onclose={onHelpClose} />
@@ -81,7 +90,12 @@
 <style>
   h2 {
     margin: 0;
+    font-family: inherit;
     font-size: var(--font-xl);
+    font-weight: 400;
+    line-height: 28px;
+    letter-spacing: normal;
+    text-box-trim: none;
   }
 
   fieldset {
@@ -92,18 +106,16 @@
   }
 
   legend {
-    padding: 0;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
+    padding: 8px 0;
+    margin-bottom: 8px;
+    line-height: 22px;
+    text-box-trim: none;
   }
 
   .sizes {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-    padding: 4px;
-    border-radius: var(--rad-md);
-    background: var(--surface-control);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .size {
@@ -111,23 +123,15 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0.5rem 0;
-    border-radius: 12px;
-    line-height: 1.4;
+    gap: 8px;
     cursor: pointer;
-    transition: background-color var(--fast) ease;
 
-    &:has(:checked) {
-      background: var(--surface-solid);
-      color: var(--on-solid);
-
-      .grid {
-        color: inherit;
-      }
+    &:has(:checked) .preview {
+      box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--edge-selected);
     }
-    &:has(:focus-visible) {
+    &:has(:focus-visible) .preview {
       outline: 2px solid var(--text-color-primary);
-      outline-offset: 2px;
+      outline-offset: 6px;
     }
   }
 
@@ -135,32 +139,82 @@
   .size input {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
     margin: 0;
     opacity: 0;
     cursor: pointer;
   }
 
-  .name {
-    font-size: var(--font-sm);
-    font-weight: 500;
+  .preview {
+    width: 100%;
+    max-width: 64px; /* narrower on small phones */
+    padding: 4px;
+    border-radius: 8px;
+    background: var(--surface-control);
+    transition: box-shadow var(--fast) ease, background-color var(--fast) ease;
+  }
+
+  .board {
+    display: grid;
+    grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr));
+    aspect-ratio: 56 / 75;
+    border-radius: 4px;
+    overflow: hidden;
   }
 
   .grid {
-    font-size: var(--font-xs);
+    font-size: var(--font-sm);
+    line-height: 20px;
+    text-box-trim: none;
     color: var(--text-color-secondary);
   }
 
-  .note {
-    margin-top: 0.5rem;
-    font-size: var(--font-sm);
+  .switches {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .help {
-    padding-bottom: 0.5rem;
+  footer {
+    display: flex;
+    flex-wrap: wrap; /* on small phones */
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: -8px; /* sits a little closer to the edge */
+    font-size: var(--font-sm);
+    line-height: 17px;
+  }
+
+  .version {
+    padding: 8px 10px;
+    border-radius: 27px;
+    background: var(--surface-control);
+    font-weight: 500;
+    text-box-trim: both;
+    text-box-edge: alphabetic;
+    color: var(--text-color-tile);
+  }
+
+  footer button {
+    all: unset;
+    cursor: pointer;
+  }
+
+  a,
+  footer button {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:focus-visible {
+      outline: 2px solid var(--text-color-primary);
+      outline-offset: 2px;
+    }
   }
 
   @media (hover: hover) {
-    .size:not(:has(:checked)):hover {
+    .size:not(:has(:checked)):hover .preview {
       background: var(--surface-control-hover);
     }
   }

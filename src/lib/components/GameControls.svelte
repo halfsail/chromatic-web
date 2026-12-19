@@ -28,6 +28,7 @@
 <!-- Waits for the day list to be mostly out of the way (see DayList). -->
 <section
     class="controlContainer"
+    class:relaxed={gameStore.settings.relaxedMode}
     in:popIn|global
 >
     {#if gameStore.settings.relaxedMode === false}
@@ -64,6 +65,11 @@
         justify-content: space-between;
         gap: 2rem;
         flex-shrink: 0;
+
+        /* Just the hint button */
+        &.relaxed {
+            justify-content: center;
+        }
     }
 
     .col {

@@ -9,10 +9,18 @@ export const dials = {
   screenChange: {
     _collapsed: true,
     curve: { type: "spring", visualDuration: 0.3, bounce: 0.5 }, // the board resizing
-    fade: { type: "spring", visualDuration: 0.3, bounce: 0 }, // Play button, results and day list; no bounce
+    fade: { type: "spring", visualDuration: 0.3, bounce: 0 }, // panel and day list; no bounce
     boardScale: [0.78, 0.5, 1, 0.01], // board's size off the playing screen; smaller still if space is tight
     drop: [49, 0, 160, 1], // px the leaving panels slide down
     shrink: [0.29, 0, 0.6, 0.01],
+  },
+  // The Play button and the results trading places while browsing days: one recedes
+  // into a blur as the other comes forward out of it.
+  panelSwap: {
+    _collapsed: true,
+    curve: { type: "easing", duration: 0.35, ease: [0.33, 1, 0.68, 1] },
+    scale: [0.83, 0.5, 1],
+    blur: [2, 0, 20, 0.5], // px
   },
   // The finished board on the win screen: a tilted card with a glow.
   winCard: {
@@ -49,6 +57,11 @@ export const dials = {
     pickUp: { type: "easing", duration: 0.15, ease: [0.33, 1, 0.67, 1] },
     missedDrop: { type: "easing", duration: 0.32, ease: [0.25, 1, 0.5, 1] },
   },
+  // A tile that's been tapped, waiting for the one to swap it with.
+  select: {
+    _collapsed: true,
+    scale: [1.1, 1, 1.6, 0.01],
+  },
   swap: {
     _collapsed: true,
     curve: { type: "easing", duration: 0.32, ease: [0.33, 1, 0.67, 1] },
@@ -71,6 +84,14 @@ export const dials = {
     corners: [0.2, 0, 1, 0.01], // corners rounding while dragged
     lock: [0.2, 0, 1, 0.01],
     boardFade: [0.35, 0, 2, 0.01], // board dimming on a win
+  },
+  // Settings, stats and help rising into place, and sinking back as they close.
+  dialog: {
+    _collapsed: true,
+    enter: { type: "easing", duration: 0.35, ease: [0.22, 1, 0.36, 1] },
+    leave: { type: "easing", duration: 0.2, ease: [0.4, 0, 1, 1] },
+    scale: [0.94, 0.5, 1, 0.01], // size it starts from
+    rise: [16, 0, 120, 1], // px
   },
   // Buttons and hover states, as the --fast, --slow and --shoot-ease variables.
   interface: {

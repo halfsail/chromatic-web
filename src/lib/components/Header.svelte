@@ -35,10 +35,14 @@
     {/if}
 
     <p class="dateText">
-        <NumberFlowGroup>
-            <NumberFlow value={day} prefix="{month} " suffix="," />
-            <NumberFlow value={year} format={{ useGrouping: false }} />
-        </NumberFlowGroup>
+        {#if gameStore.isRandom}
+            Random Level
+        {:else}
+            <NumberFlowGroup>
+                <NumberFlow value={day} prefix="{month} " suffix="," />
+                <NumberFlow value={year} format={{ useGrouping: false }} />
+            </NumberFlowGroup>
+        {/if}
     </p>
 </nav>
 

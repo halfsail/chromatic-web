@@ -132,6 +132,30 @@
         moves = [card.animate(keyframes, { duration })];
     }
 
+    // Tap to swap: the position of the tile picked first, waiting for a second.
+    const TAP_SLOP = 10; // px a finger can wander and still count as a tap
+    let selected = $state(null);
+
+    // Going back to the day list drops the selection.
+    $effect(() => {
+        if (gameStore.screen !== "playing") selected = null;
+    });
+
+    // Pick a tile up, put it back down, or swap it with the one already picked.
+    // `quiet` skips the pick-up sound, for a tap that already made it.
+    function tap(pos, { quiet = false } = {}) {
+        itemElements[pos].style.zIndex = ""; // Draggable raises every tile it presses
+        if (isLocked(pos)) return;
+        if (selected === null) {
+            selected = pos;
+            if (!quiet) playFeedback("pickUp");
+        } else if (selected === pos) {
+            selected = null;
+        } else {
+            swapColors(selected, pos, { lifted: anim.select.scale });
+        }
+    }
+
     const isLocked = (pos) => gameStore.puzzleState.lockedIndexes.includes(pos);
 
     // Fallback for browsers without CSS contrast-color(): true when a tile is
@@ -158,6 +182,9 @@
             type: "x,y",
             bounds: boardElement,
             edgeResistance: 0.65,
+            onClick() {
+                tap(Number(this.target.dataset.position));
+            },
             onDragStart() {
                 if (isLocked(Number(this.target.dataset.position))) return;
                 this.target._arc?.kill(); // grabbed mid-swap: stop its arc
@@ -184,6 +211,8 @@
                 if (!targetEl) {
                     // no target: glide back home (corners ease back via CSS)
                     this.target.classList.remove("dragging");
+                    if (Math.hypot(drop.x, drop.y) < TAP_SLOP) return tap(from, { quiet: true });
+                    selected = null;
                     const { seconds, ease } = curve(anim.drag.missedDrop);
                     gsap.fromTo(
                         this.target,
@@ -192,7 +221,7 @@
                     );
                     return;
                 }
-                swapColors(from, Number(targetEl.dataset.position), { drop, lifted });
+                swapColors(from, Number(targetEl.dataset.position), { drop, lifted: lifted && anim.drag.scale });
             },
         });
 
@@ -258,7 +287,8 @@
     // Swatch elements stay put per position; only their colors change. So after
     // a swap, offset each swatch back to where its new color came from and
     // tween it home (FLIP). `drop` = drag offset, so the dragged color continues
-    // from where it was released. `hint` adds a lift for programmatic swaps.
+    // from where it was released. `lifted` is the scale of a tile that was picked
+    // up, by dragging or tapping, so it shrinks from there. `hint` adds a lift for programmatic swaps.
     async function animateSwap(from, to, { drop = { x: 0, y: 0 }, hint = false, lifted = false } = {}) {
         await tick(); // DOM now shows the swapped colors, not yet painted
         const a = itemElements[from];
@@ -282,7 +312,7 @@
 
         // `to` now shows the color that came from `from` (the dragged one). It
         // starts where it was dropped, usually close by, so its arc is small.
-        arcHome(b, { x: dx + drop.x, y: dy + drop.y }, { ...tween, fromScale: hint ? anim.hint.startScale : lifted ? anim.drag.scale : 1, zIndex: 30 });
+        arcHome(b, { x: dx + drop.x, y: dy + drop.y }, { ...tween, fromScale: hint ? anim.hint.startScale : lifted || 1, zIndex: 30 });
         // The displaced color makes the long trip back, hopping slightly as it goes.
         arcHome(a, { x: -dx, y: -dy }, { ...tween, fromScale: hint ? anim.hint.startScale : 1, lift: anim.swap.lift, zIndex: 20 });
 
@@ -298,6 +328,7 @@
     }
 
     async function swapColors(from, to, animation = {}) {
+        selected = null; // however the swap was made
         const grid = [...gameStore.puzzleState.scramble];
         [grid[from], grid[to]] = [grid[to], grid[from]];
 
@@ -363,6 +394,7 @@ async function didWin() {
     style="--colSize: {gameStore.puzzleState.cols}; --rowSize: {gameStore.puzzleState.rows};"
     style:--colorIn="{anim.colorIn.duration}s"
     style:--tileCorners="{anim.tile.corners}s"
+    style:--selectedScale={anim.select.scale}
     style:--tileLock="{anim.tile.lock}s"
     style:--boardFade="{anim.tile.boardFade}s"
 >
@@ -375,6 +407,7 @@ async function didWin() {
             {@const color = gameStore.puzzleState.palette[cell]}
             <div
                 class="swatch {corners[i] ?? ''}"
+                class:selected={selected === i}
                 class:locked={gameStore.puzzleState.lockedIndexes.includes(i)}
                 style="--background: {color}; --colorDelay: {colorDelays[i] * anim.colorIn.stagger}s;"
                 bind:this={itemElements[i]}
@@ -521,7 +554,7 @@ async function didWin() {
         transform-origin: center center;
         transition:
             box-shadow,
-            scale,
+            scale var(--fast) ease,
             background,
             /* each tile colors in after its own random delay */
             filter var(--colorIn) ease var(--colorDelay, 0s),
@@ -604,6 +637,15 @@ async function didWin() {
     }
     .swatch.br {
         border-bottom-right-radius: var(--cornerRadius);
+    }
+
+    /* Tapped, and waiting for a second tile. `scale` rather than transform,
+       which GSAP is in charge of. */
+    .swatch.selected {
+        z-index: 15;
+        scale: var(--selectedScale);
+        border-radius: 10px;
+        box-shadow: 0 0 0 3px white, 0 4px 14px 3px rgb(0 0 0 / 0.35);
     }
 
     .swatch.dragover {

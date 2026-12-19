@@ -2,7 +2,7 @@
   import { gameStore } from "$lib/state/GameStore.svelte";
   import { starRating } from "$lib/utils/puzzle.js";
   import { formatDay, formatDuration } from "$lib/utils/days.js";
-  import { sink } from "$lib/utils/transitions.js";
+  import { recede } from "$lib/utils/transitions.js";
   import RoundBtn from "../buttons/RoundBtn.svelte";
   import starIcon from "$lib/assets/icons/star.svg";
   import clockIcon from "$lib/assets/icons/clock.svg";
@@ -11,6 +11,9 @@
   import shareIcon from "$lib/assets/icons/share.svg";
 
   const STARS = 5;
+
+  // Relax Mode leaves just the share button.
+  const relaxed = $derived(gameStore.settings.relaxedMode);
 
   // Wins saved before ratings existed have no `stars`, so work it out from moves.
   const rating = $derived(
@@ -56,8 +59,9 @@
   // Opens the device's share sheet, or downloads the image where there isn't one.
   async function share() {
     const day = gameStore.selectedDay;
-    const title = `Chromatic ${formatDay(day, { month: "long", day: "numeric" })}`;
-    const file = new File([await gradientImage()], `chromatic-${day}.png`, { type: "image/png" });
+    const { isRandom } = gameStore; // random levels don't give away their date
+    const title = `Chromatic ${isRandom ? "Random Level" : formatDay(day, { month: "long", day: "numeric" })}`;
+    const file = new File([await gradientImage()], `chromatic-${isRandom ? "random-level" : day}.png`, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title });
@@ -75,26 +79,30 @@
   }
 </script>
 
-<section class="eog" transition:sink>
-  <div class="result">
-    <div class="stars" role="img" aria-label="{rating} out of {STARS} stars" style:--star={`url("${starIcon}")`}>
-      {#each { length: STARS }, i}
-        <span class="star" class:filled={i < rating}></span>
-      {/each}
-    </div>
+<section class="eog" transition:recede>
+  <div class="result" class:relaxed>
+    {#if !relaxed}
+      <div class="stars" role="img" aria-label="{rating} out of {STARS} stars" style:--star={`url("${starIcon}")`}>
+        {#each { length: STARS }, i}
+          <span class="star" class:filled={i < rating}></span>
+        {/each}
+      </div>
+    {/if}
     <div class="share">
       <RoundBtn variant="outline" label="Share" icon={{ src: shareIcon, width: 16.2, height: 18.6 }} onclick={share} />
     </div>
   </div>
 
-  <dl class="stats">
-    {#each stats as stat (stat.label)}
-      <div class="stat">
-        <dt><span class="icon"><img src={stat.icon} alt="" width={stat.w} height={stat.h} /></span>{stat.label}</dt>
-        <dd>{stat.value}</dd>
-      </div>
-    {/each}
-  </dl>
+  {#if !relaxed}
+    <dl class="stats">
+      {#each stats as stat (stat.label)}
+        <div class="stat">
+          <dt><span class="icon"><img src={stat.icon} alt="" width={stat.w} height={stat.h} /></span>{stat.label}</dt>
+          <dd>{stat.value}</dd>
+        </div>
+      {/each}
+    </dl>
+  {/if}
 </section>
 
 <style>
@@ -112,6 +120,10 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
+
+    &.relaxed .share {
+      grid-column: 2;
+    }
   }
 
   .stars {

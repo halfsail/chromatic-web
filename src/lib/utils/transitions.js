@@ -59,3 +59,16 @@ export function sink() {
     css: (t, u) => `opacity: ${t};` + (still ? "" : `transform: translateY(${u * drop}px) scale(${1 - u * shrink});`),
   };
 }
+
+// Svelte transition: shrink a little, blur and fade, in place. Plays in reverse on
+// the way in. With reduced motion, only fades.
+export function recede() {
+  const still = prefersReducedMotion.current;
+  const { scale, blur } = anim.panelSwap;
+  const { ms, ease } = curve(anim.panelSwap.curve);
+  return {
+    duration: ms,
+    easing: ease,
+    css: (t, u) => `opacity: ${t};` + (still ? "" : `transform: scale(${1 - u * (1 - scale)}); filter: blur(${u * blur}px);`),
+  };
+}

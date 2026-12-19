@@ -10,7 +10,7 @@
 <section class="goal">
   <div class="copy">
     <h2>Swap tiles to finish the gradient</h2>
-    <p>Drag one onto another to begin</p>
+    <p>Tap two, or drag one onto another</p>
   </div>
   <LinkBtn label="How To Play" onclick={() => help.open()} />
 </section>
