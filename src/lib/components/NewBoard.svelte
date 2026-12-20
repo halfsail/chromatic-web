@@ -581,8 +581,8 @@ async function didWin(timeMs) {
         /* The Figma lock shape as a mask, so its color can come from CSS. */
         .lock {
             display: block;
-            width: 15.0588px;
-            height: 12.9867px;
+            width: 18px;
+            height: 18px;
             mask: var(--lockIcon) center / contain no-repeat;
             background-color: white;
             opacity: 0;

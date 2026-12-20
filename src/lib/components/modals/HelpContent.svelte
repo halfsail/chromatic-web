@@ -200,8 +200,8 @@
   }
 
   .lock {
-    width: 18.5px;
-    height: 16px;
+    width: 22px;
+    height: 22px;
     mask: var(--lock) center / contain no-repeat;
     background: var(--text-color-primary);
   }
