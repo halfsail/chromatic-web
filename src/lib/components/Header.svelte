@@ -6,13 +6,21 @@
     import { numberTiming } from "$lib/utils/curves.js";
     import settingsIcon from "$lib/assets/icons/settings.svg";
     import backIcon from "$lib/assets/icons/back.svg";
+    import helpIcon from "$lib/assets/icons/help.svg";
     import RoundBtn from "./buttons/RoundBtn.svelte";
     import StreakBtn from "./buttons/StreakBtn.svelte";
+    import HelpDialog from "./modals/HelpDialog.svelte";
     import SettingsDialog from "./modals/SettingsDialog.svelte";
     import StatsDialog from "./modals/StatsDialog.svelte";
 
     let settings;
     let stats;
+    let help;
+
+    function openHelp() {
+        gameStore.pauseTimer(); // the tutorial can be underway behind this
+        help.open();
+    }
 
     // A first-time player has no start screen to go back to yet.
     const canGoBack = $derived(gameStore.screen === "playing" && !gameStore.isTutorial);
@@ -31,11 +39,14 @@
 
     <h1>Chromatic</h1>
 
-    {#if !gameStore.isTutorial}
-        <div class="streak">
+    <!-- There's no streak to show until the tutorial is won. -->
+    <div class="right">
+        {#if gameStore.isTutorial}
+            <RoundBtn label="How to play" icon={{ src: helpIcon, width: 21.5, height: 21.5 }} onclick={openHelp} />
+        {:else}
             <StreakBtn streak={gameStore.streak} onclick={() => stats.open()} />
-        </div>
-    {/if}
+        {/if}
+    </div>
 
     <p class="dateText">
         {#if gameStore.isRandom}
@@ -51,6 +62,7 @@
 
 <SettingsDialog bind:this={settings} />
 <StatsDialog bind:this={stats} />
+<HelpDialog bind:this={help} onclose={() => gameStore.resumeTimer()} />
 
 <style>
     /* Equal side columns keep the title centered whatever the streak's width. */
@@ -84,7 +96,7 @@
         color: var(--text-color-secondary);
     }
 
-    .streak {
+    .right {
         justify-self: end;
     }
 </style>

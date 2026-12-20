@@ -1,21 +1,9 @@
-<script>
-  import LinkBtn from "../buttons/LinkBtn.svelte";
-  import HelpDialog from "../modals/HelpDialog.svelte";
-
-  let help;
-</script>
-
 <!-- Shown to a first-time player until their first swap, when the normal game
      controls take its place. Same height as those, so the board doesn't move. -->
 <section class="goal">
-  <div class="copy">
-    <h2>Swap tiles to finish the gradient</h2>
-    <p>Tap two, or drag one onto another</p>
-  </div>
-  <LinkBtn label="How To Play" onclick={() => help.open()} />
+  <h2>Swap tiles to finish the gradient</h2>
+  <p>Tap two, or drag one onto another</p>
 </section>
-
-<HelpDialog bind:this={help} />
 
 <style>
   .goal {
@@ -23,15 +11,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    gap: 6px;
     flex-shrink: 0;
     text-align: center;
-  }
-
-  .copy {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
   }
 
   h2 {
