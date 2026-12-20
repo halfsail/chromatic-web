@@ -142,7 +142,6 @@ export function generatePuzzle(date, difficulty = "medium") {
 
   // 1. Pick the color palette for the day
   const { colorIndex, keyColors } = pickKeyColors(dateKey);
-  console.log(cols)
   const palette = getColors(keyColors, cols, rows); // full color matrix for rendering
 
 
@@ -179,7 +178,6 @@ const par = parFor(minMoves);
   // }
   
   
-  console.log("puzzle generated")
 
   return {
     puzzleId: `${dateKey}-${difficulty}`,
