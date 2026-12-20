@@ -1,12 +1,13 @@
 <script>
   import { gameStore } from "$lib/state/GameStore.svelte";
   import { starRating } from "$lib/utils/puzzle.js";
-  import { formatDay, formatDuration } from "$lib/utils/days.js";
+  import { formatDuration } from "$lib/utils/days.js";
   import { recede } from "$lib/utils/transitions.js";
-  import { drawGradient } from "$lib/utils/gradient.js";
+  import { shareText } from "$lib/utils/shareText.js";
   import { anim } from "$lib/animations.svelte.js";
   import { curve } from "$lib/utils/curves.js";
   import RoundBtn from "../buttons/RoundBtn.svelte";
+  import ShareDialog from "../modals/ShareDialog.svelte";
   import starIcon from "$lib/assets/icons/star.svg";
   import clockIcon from "$lib/assets/icons/clock.svg";
   import movesIcon from "$lib/assets/icons/moves.svg";
@@ -43,33 +44,13 @@
     { label: "Hints", icon: hintIcon, value: hints, w: 14, h: 14 },
   ]);
 
-  function gradientImage() {
-    const canvas = document.createElement("canvas");
-    drawGradient(canvas, gameStore.puzzleState, 1080);
-    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-  }
-
-  // Opens the device's share sheet, or downloads the image where there isn't one.
-  async function share() {
-    const day = gameStore.selectedDay;
-    const { isRandom } = gameStore; // random levels don't give away their date
-    const title = `Chromatic ${isRandom ? "Random Level" : formatDay(day, { month: "long", day: "numeric" })}`;
-    const file = new File([await gradientImage()], `chromatic-${isRandom ? "random-level" : day}.png`, { type: "image/png" });
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title });
-        return;
-      } catch (err) {
-        if (err.name === "AbortError") return; // closed the share sheet
-      }
-    }
-    const url = URL.createObjectURL(file);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.name;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+  let shareDialog;
+  const text = $derived(
+    shareText({
+      day: gameStore.isRandom ? null : gameStore.selectedDay,
+      result: relaxed ? null : { stars: rating, moves: gameStore.puzzleState.moves, elapsedMs: gameStore.puzzleState.elapsedMs ?? 0 },
+    }),
+  );
 </script>
 
 <section class="eog" transition:recede>
@@ -94,7 +75,7 @@
         {/each}
       </div>
     {/if}
-    <RoundBtn label="Share" icon={{ src: shareIcon, width: 20, height: 20 }} onclick={share} />
+    <RoundBtn label="Share" icon={{ src: shareIcon, width: 20, height: 20 }} onclick={() => shareDialog.open()} />
   </div>
 
   {#if !relaxed}
@@ -108,6 +89,8 @@
     </dl>
   {/if}
 </section>
+
+<ShareDialog bind:this={shareDialog} {text} />
 
 <style>
   .eog {

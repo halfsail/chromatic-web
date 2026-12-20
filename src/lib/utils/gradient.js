@@ -1,5 +1,5 @@
 // Paints a puzzle's solved gradient: one pixel per tile, then the browser's
-// smoothing blends them as it scales up. Used by the win screen and for sharing.
+// smoothing blends them as it scales up. Used by the win screen.
 export function drawGradient(canvas, { cols, rows, palette }, width) {
   const tiny = document.createElement("canvas");
   tiny.width = cols;

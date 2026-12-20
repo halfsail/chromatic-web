@@ -6,8 +6,10 @@
   import { gameStore } from "$lib/state/GameStore.svelte";
   import AnimationPanel from "./AnimationPanel.svelte";
   import { starStep } from "$lib/utils/puzzle.js";
+  import { shareText } from "$lib/utils/shareText.js";
   import HelpDialog from "../modals/HelpDialog.svelte";
   import SettingsDialog from "../modals/SettingsDialog.svelte";
+  import ShareDialog from "../modals/ShareDialog.svelte";
   import StatsDialog from "../modals/StatsDialog.svelte";
   import * as debug from "./debugActions.svelte.js";
 
@@ -58,11 +60,21 @@
   let settings = $state();
   let stats = $state();
   let help = $state();
+  let share = $state();
   const dialogs = [
     { label: "Settings", open: () => settings.open() },
     { label: "Stats", open: () => stats.open() },
     { label: "Help", open: () => (gameStore.pauseTimer(), help.open()) },
+    { label: "Share", open: () => share.open() },
   ];
+  // Same as on the win screen; an unfinished puzzle is shown as a five-star win.
+  const result = $derived(
+    p &&
+      shareText({
+        day: gameStore.isRandom ? null : gameStore.selectedDay,
+        result: gameStore.settings.relaxedMode ? null : { stars: p.stars ?? 5, moves: p.moves, elapsedMs: p.elapsedMs ?? 0 },
+      }),
+  );
 
   // Each star below five costs another `starStep` moves over par.
   const win = (stars) => run(`Win ${stars}★`, () => debug.autoWin((5 - stars) * starStep(p.difficulty)));
@@ -78,6 +90,7 @@
   <SettingsDialog bind:this={settings} />
   <StatsDialog bind:this={stats} />
   <HelpDialog bind:this={help} onclose={() => gameStore.resumeTimer()} />
+  <ShareDialog bind:this={share} text={result} />
 {/if}
 
 {#if open}
