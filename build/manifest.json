@@ -9,8 +9,8 @@
 	"theme_color": "#ffffff",
 	"user_preferences": {
     "color_scheme_dark": {
-      "theme_color": "#121416",
-      "background_color": "#121416"
+      "theme_color": "#191919",
+      "background_color": "#191919"
     }
   },
 	"orientation": "portrait-primary",
