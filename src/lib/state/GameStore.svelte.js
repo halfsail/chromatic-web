@@ -293,7 +293,18 @@ class GameStore {
     }
     const saved = await db.puzzleState.get(day);
     if (saved?.moves > 0 && statusOf(saved) === "playing") return saved;
+    return this.#newTutorial(day);
+  }
+
+  #newTutorial(day) {
     return { ...this.#newPuzzle(day, TUTORIAL_SIZE), tutorial: true };
+  }
+
+  // Open a fresh tutorial whatever the player's history, for the debug menu.
+  async openTutorial() {
+    await this.pauseTimer();
+    this.#request++; // drop any day still loading
+    this.#activate(this.#newTutorial(addDays(this.today, -1)), { started: true });
   }
 
   // Show a day's board without starting it: untouched, partly solved or won.

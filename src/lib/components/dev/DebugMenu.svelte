@@ -1,9 +1,14 @@
 <script>
   // Dev-only debug menu, toggled with Cmd+K (Ctrl+K on Windows/Linux).
   // Mounted from +layout.svelte only when `dev` is true.
+  // Styled with DialKit's tokens and classes, to match the animation panel.
+  import "dialkit/styles.css";
   import { gameStore } from "$lib/state/GameStore.svelte";
   import AnimationPanel from "./AnimationPanel.svelte";
   import { starStep } from "$lib/utils/puzzle.js";
+  import HelpDialog from "../modals/HelpDialog.svelte";
+  import SettingsDialog from "../modals/SettingsDialog.svelte";
+  import StatsDialog from "../modals/StatsDialog.svelte";
   import * as debug from "./debugActions.svelte.js";
 
   let open = $state(false);
@@ -21,13 +26,14 @@
   let fill = $state("mixed"); // how added past days turn out
 
   const p = $derived(gameStore.puzzleState);
-  const status = $derived(p?.status ?? "playing");
+  const status = $derived(gameStore.isTutorial ? "tutorial" : gameStore.isWon ? "won" : gameStore.screen);
 
   function onKeydown(e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       open = !open;
-    } else if (open && e.key === "Escape") {
+    } else if (open && e.key === "Escape" && !document.querySelector("dialog[open]")) {
+      // with a dialog open, Escape closes only that
       open = false;
     }
   }
@@ -46,6 +52,20 @@
       busy = false;
     }
   }
+
+  // The menu's own copies of the game's dialogs, so any of them can be opened
+  // from any screen.
+  let settings = $state();
+  let stats = $state();
+  let help = $state();
+  const dialogs = [
+    { label: "Settings", open: () => settings.open() },
+    { label: "Stats", open: () => stats.open() },
+    { label: "Help", open: () => (gameStore.pauseTimer(), help.open()) },
+  ];
+
+  // Each star below five costs another `starStep` moves over par.
+  const win = (stars) => run(`Win ${stars}★`, () => debug.autoWin((5 - stars) * starStep(p.difficulty)));
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -54,13 +74,22 @@
   <AnimationPanel />
 {/if}
 
+{#if p}
+  <SettingsDialog bind:this={settings} />
+  <StatsDialog bind:this={stats} />
+  <HelpDialog bind:this={help} onclose={() => gameStore.resumeTimer()} />
+{/if}
+
 {#if open}
-  <div class="backdrop" onclick={() => (open = false)} role="presentation"></div>
-  <div class="menu" role="dialog" aria-label="Debug menu" aria-modal="true">
+  <!-- Not modal: the game stays visible and playable next to it. -->
+  <div class="menu dialkit-root" class:left={tuning} data-theme="system" role="dialog" aria-label="Debug menu">
     <header>
       <strong>Debug</strong>
+      <span class="status" aria-live="polite" title={lastAction}>{busy ? "Working…" : lastAction}</span>
       <kbd>⌘K</kbd>
-      <button class="close" onclick={() => (open = false)} aria-label="Close">✕</button>
+      <button class="close" onclick={() => (open = false)} aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
     </header>
 
     {#if p}
@@ -76,57 +105,73 @@
 
     <fieldset disabled={busy || !p}>
       <legend>Game state</legend>
-      <div class="segmented" role="group" aria-label="Status">
-        {#each ["playing", "won", "lost"] as s}
-          <button class:active={status === s} onclick={() => run(`Status → ${s}`, () => debug.setStatus(s))}>{s}</button>
-        {/each}
+      <div class="dialkit-labeled-control full" role="group" aria-label="Game state">
+        <div class="dialkit-segmented">
+          {#each ["start", "playing", "won", "tutorial"] as s}
+            <button class="dialkit-segmented-button" data-active={status === s} aria-pressed={status === s} onclick={() => run(`State → ${s}`, debug.states[s])}>{s}</button>
+          {/each}
+        </div>
       </div>
       <p class="hint">Only changes the screen; nothing is added to history.</p>
-    </fieldset>
-
-    <fieldset disabled={busy || !p}>
-      <legend>Auto win (records a real win)</legend>
-      <div class="row">
-        <button onclick={() => run("Auto win", () => debug.autoWin())}>Win now</button>
-        <button onclick={() => run("Auto lose", () => debug.autoLose())}>Lose now</button>
-      </div>
-      <div class="row">
-        {#each [5, 4, 3, 2, 1] as stars}
-          {@const overPar = (5 - stars) * starStep(p?.difficulty)}
-          <button title="Finish at par + {overPar}" onclick={() => run(`Win ${stars}★`, () => debug.autoWin(overPar))}>{stars}★</button>
-        {/each}
-      </div>
     </fieldset>
 
     <fieldset>
       <legend>Animations</legend>
       <div class="row">
-        <button class:active={tuning} onclick={toggleTuning}>{tuning ? "Close" : "Open"} animation panel</button>
+        <button class="dialkit-button" aria-pressed={tuning} onclick={toggleTuning}>{tuning ? "Close" : "Open"} animation panel</button>
       </div>
       <p class="hint">Closing it goes back to the saved values.</p>
+    </fieldset>
+
+    <fieldset disabled={!p}>
+      <legend>Dialogs</legend>
+      <div class="row">
+        {#each dialogs as d}
+          <button class="dialkit-button" onclick={d.open}>{d.label}</button>
+        {/each}
+      </div>
     </fieldset>
 
     <fieldset disabled={busy}>
       <legend>Levels</legend>
       <div class="row">
-        <button onclick={() => run("Daily", () => gameStore.selectDay(gameStore.today))}>Today's daily</button>
-        <button onclick={() => run("Random level", async () => { await gameStore.openRandomLevel(); gameStore.play(); })}>Random level</button>
-        <button disabled={!p} onclick={() => run("Retry", () => gameStore.retryLevel())}>Retry</button>
+        <button class="dialkit-button" onclick={() => run("Daily", () => gameStore.selectDay(gameStore.today))}>Today's daily</button>
+        <button class="dialkit-button" onclick={() => run("Random level", async () => { await gameStore.openRandomLevel(); gameStore.play(); })}>Random level</button>
+        <button class="dialkit-button" disabled={!p} onclick={() => run("Retry", () => gameStore.retryLevel())}>Retry</button>
       </div>
+    </fieldset>
+
+    <fieldset disabled={busy || !p}>
+      <legend>Win</legend>
+      <div class="row">
+        {#each [5, 4, 3, 2, 1] as stars}
+          <button class="dialkit-button" onclick={() => win(stars)}>{stars}★</button>
+        {/each}
+        <button class="dialkit-button" onclick={() => win(1 + Math.floor(Math.random() * 5))} aria-label="Random stars" title="Random stars">
+          <svg class="dice" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="2" width="12" height="12" rx="3" />
+            <path d="M5.5 5.5h0M10.5 5.5h0M8 8h0M5.5 10.5h0M10.5 10.5h0" />
+          </svg>
+        </button>
+      </div>
+      <p class="hint">Solves the puzzle and records a real win.</p>
     </fieldset>
 
     <fieldset disabled={busy}>
       <legend>Week bar</legend>
-      <div class="segmented" role="group" aria-label="Added days are">
-        {#each ["won", "mixed", "missed"] as f}
-          <button class:active={fill === f} aria-pressed={fill === f} onclick={() => (fill = f)}>{f}</button>
-        {/each}
+      <div class="dialkit-labeled-control" role="group" aria-label="Added days are">
+        <span class="dialkit-labeled-control-label">Added days are</span>
+        <div class="dialkit-segmented">
+          {#each ["won", "mixed", "missed"] as f}
+            <button class="dialkit-segmented-button" data-active={fill === f} aria-pressed={fill === f} onclick={() => (fill = f)}>{f}</button>
+          {/each}
+        </div>
       </div>
       <div class="row">
         {#each [1, 7, 30] as n}
-          <button onclick={() => run(`Added ${n} past day${n > 1 ? "s" : ""}`, () => debug.addPastDays(n, fill))}>+{n} day{n > 1 ? "s" : ""}</button>
+          <button class="dialkit-button" onclick={() => run(`Added ${n} past day${n > 1 ? "s" : ""}`, () => debug.addPastDays(n, fill))}>+{n} day{n > 1 ? "s" : ""}</button>
         {/each}
-        <button class="danger" onclick={() => run("Removed added days", debug.removePastDays)}>Remove added</button>
+        <button class="dialkit-button danger" onclick={() => run("Removed added days", debug.removePastDays)}>Remove</button>
       </div>
       <p class="hint">Adds days before your first one, with fake wins that count toward the streak.</p>
     </fieldset>
@@ -134,161 +179,266 @@
     <fieldset disabled={busy}>
       <legend>Reset save file</legend>
       <div class="row">
-        <button onclick={() => run("Reset today", debug.resetToday)}>Today's puzzle</button>
-        <button onclick={() => run("Clear past days", debug.clearPastDays)}>Past days</button>
-        <button onclick={() => run("Clear achievements", debug.clearAchievements, "Clear all achievements?")}>Achievements</button>
+        <button class="dialkit-button" onclick={() => run("Reset today", debug.resetToday)}>Today</button>
+        <button class="dialkit-button" onclick={() => run("Clear past days", debug.clearPastDays)}>Past days</button>
+        <button class="dialkit-button" onclick={() => run("Clear achievements", debug.clearAchievements, "Clear all achievements?")}>Achievements</button>
       </div>
-      <div class="row">
-        <button onclick={() => run("Clear progress", debug.clearProgress, "Clear game history, stats, streaks and achievements?")}>History + stats</button>
-        <button onclick={() => run("Reset settings", debug.resetSettings, "Reset settings to defaults?")}>Settings</button>
-        <button class="danger" onclick={() => run("Wipe", debug.wipeEverything, "Delete the entire save file and reload?")}>Wipe everything</button>
+      <div class="row joined">
+        <button class="dialkit-button" onclick={() => run("Clear progress", debug.clearProgress, "Clear game history, stats, streaks and achievements?")}>History + stats</button>
+        <button class="dialkit-button" onclick={() => run("Reset settings", debug.resetSettings, "Reset settings to defaults?")}>Settings</button>
+        <button class="dialkit-button danger" onclick={() => run("Wipe", debug.wipeEverything, "Delete the entire save file and reload?")}>Wipe all</button>
       </div>
     </fieldset>
-
-    <p class="status" aria-live="polite">{busy ? "Working…" : lastAction}</p>
   </div>
 {/if}
 
 <style>
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgb(0 0 0 / 0.3);
-    z-index: 1000;
-  }
-
+  /* A stack of cards with small gaps, like DialKit's panel with several sections.
+     The --dial-* and layout values come from .dialkit-root. */
   .menu {
     position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 1001;
-    width: min(420px, calc(100vw - 2rem));
-    max-height: calc(100dvh - 2rem);
+    top: 16px;
+    right: 16px;
+    z-index: 10000; /* above the animation panel, for screens too narrow for both */
+    width: min(320px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
     overflow-y: auto;
-    padding: 1rem;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    background: var(--surface-raised);
-    color: var(--text-color-primary);
-    border-radius: var(--rad-md);
-    box-shadow: 0 0 0 1px var(--surface-edge), 0 12px 40px rgb(0 0 0 / 0.25);
-    font-family: system-ui, sans-serif;
-    font-size: var(--font-sm);
-  }
+    gap: 2px;
+    --gap-color: color-mix(in srgb, var(--surface), light-dark(#bbb, #000));
+    background: var(--gap-color); /* so the board doesn't show between the cards */
+    border-radius: var(--edge);
+    box-shadow: var(--dial-shadow);
+    color: var(--dial-text-primary);
+    font-size: 13px;
+    line-height: 18px;
 
-  header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-
-    .close {
-      margin-left: auto;
+    /* The animation panel takes the right side, so go opposite it. */
+    &.left {
+      right: auto;
+      left: 16px;
     }
   }
 
+  header,
+  .info,
+  .muted,
+  fieldset {
+    flex: none;
+    margin: 0;
+    padding: 0 var(--panel-inset);
+    background: var(--surface);
+    border-radius: var(--join);
+  }
+
+  .menu > :last-child {
+    border-radius: var(--join) var(--join) var(--edge) var(--edge);
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: var(--edge) var(--edge) var(--join) var(--join);
+    /* covers the gap below while the cards scroll under it */
+    box-shadow: 0 2px var(--gap-color);
+  }
+
+  strong {
+    padding-left: 2px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dial-text-root);
+  }
+
+  .status {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    font-size: 12px;
+    color: var(--dial-text-label);
+  }
+
   kbd {
-    font-size: var(--font-xs);
-    padding: 0.1rem 0.35rem;
+    padding-inline: 5px;
     border-radius: 4px;
-    background: var(--surface-inset);
-    color: var(--text-color-secondary);
+    font: 500 10px/16px system-ui;
+    color: var(--dial-text-label);
+    background: var(--dial-surface-hover);
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-right: -5px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--dial-icon);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--dial-surface-hover);
+    }
+
+    svg {
+      width: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+    }
   }
 
   .info {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.2rem 0.75rem;
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--rad-sm);
-    background: var(--surface-inset);
-    font-family: ui-monospace, monospace;
-    font-size: var(--font-xs);
+    gap: 6px 12px;
+    padding-block: 10px;
+    padding-inline: calc(var(--panel-inset) + 2px);
+    font-size: 12px;
 
     dt {
-      color: var(--text-color-secondary);
+      color: var(--dial-text-label);
     }
 
     dd {
       margin: 0;
+      text-align: right;
     }
   }
 
   fieldset {
+    min-width: 0;
     border: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
+    padding-bottom: var(--panel-inset);
   }
 
   legend {
-    padding: 0;
-    margin-bottom: 0.4rem;
-    font-weight: 600;
-    font-size: var(--font-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-color-secondary);
+    float: left; /* keeps it inside the card instead of on its top edge */
+    width: 100%;
+    padding: 0 2px;
+    font-weight: 550;
+    line-height: var(--dial-row-height);
+    text-box-trim: none; /* global.css trims every element */
+    color: var(--dial-text-section);
+
+    & + * {
+      clear: both;
+    }
   }
 
-  .row,
-  .segmented {
+  .row {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+    overflow: clip;
+    border-radius: var(--dial-radius);
+
+    /* Rows under each other read as one block, split by hairlines. */
+    &:has(+ .joined) {
+      border-radius: var(--dial-radius) var(--dial-radius) 0 0;
+    }
+
+    &.joined {
+      border-radius: 0 0 var(--dial-radius) var(--dial-radius);
+      box-shadow: inset 0 1px var(--row-line);
+    }
   }
 
-  .segmented button {
-    flex: 1;
+  .dialkit-labeled-control + .row {
+    margin-top: var(--folder-gap);
+  }
+
+  .dialkit-labeled-control .dialkit-segmented {
+    margin-right: -7px;
+  }
+
+  /* No label: the options share the whole row. */
+  .full {
+    padding-inline: 3px;
+
+    .dialkit-segmented {
+      flex: 1;
+      margin: 0;
+    }
+
+    .dialkit-segmented-button {
+      flex: 1;
+    }
+  }
+
+  .dialkit-segmented-button {
+    padding-block: 4px;
+    line-height: 18px;
+    border-radius: 6px;
     text-transform: capitalize;
-  }
-
-  button {
-    all: unset;
-    cursor: pointer;
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--rad-sm);
-    background: var(--surface-inset);
-    text-align: center;
 
     &:hover {
-      background: var(--surface-inset-hover);
+      color: var(--dial-text-primary);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--text-color-primary);
-      outline-offset: 2px;
+    &[data-active="true"] {
+      background: var(--dial-surface-active);
     }
+  }
 
-    &.active {
-      background: var(--text-color-primary);
-      color: var(--surface-raised);
+  .dialkit-button {
+    flex: 1 1 auto;
+    height: var(--dial-row-height);
+    padding: 0 8px;
+    border-radius: 0;
+    font-weight: 550;
+    white-space: nowrap;
+    color: var(--dial-text-primary);
+
+    & + & {
+      box-shadow: inset 1px 0 var(--row-line);
     }
 
     &.danger {
-      color: #c62828;
+      color: light-dark(#c62828, #ff8a80);
     }
   }
 
-  fieldset:disabled button,
+  .dice {
+    display: block;
+    width: 16px;
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
   button:disabled {
     opacity: 0.4;
     cursor: not-allowed;
   }
 
   .hint,
-  .muted,
-  .status {
-    margin: 0;
-    font-size: var(--font-xs);
-    color: var(--text-color-secondary);
+  .muted {
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--dial-text-label);
   }
 
-  .status {
-    min-height: 1lh;
+  .hint {
+    margin: 8px 2px 0;
+  }
+
+  .muted {
+    padding-block: 12px;
   }
 </style>

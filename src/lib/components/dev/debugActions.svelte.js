@@ -2,18 +2,21 @@
 // +layout.svelte), so none of this ships in production builds.
 import { gameStore } from "$lib/state/GameStore.svelte";
 import { db } from "$lib/state/db.js";
-import { generatePuzzle, starRating, starStep } from "$lib/utils/puzzle.js";
+import { generatePuzzle, isSolved, starRating, starStep } from "$lib/utils/puzzle.js";
 import { addDays, dayRange } from "$lib/utils/days.js";
 
 // Overwrite the on-screen puzzle's status without touching history or stats,
 // e.g. to view the end screen or get back to the board.
-export async function setStatus(status) {
+async function setStatus(status) {
   await gameStore.pauseTimer();
   const cur = $state.snapshot(gameStore.puzzleState);
-  if (!cur || (cur.status ?? "playing") === status) return;
+  // "Playing" also turns the tutorial back into a normal game.
+  const leavingTutorial = status === "playing" && cur?.tutorial;
+  if (!cur || ((cur.status ?? "playing") === status && !leavingTutorial)) return;
   const next = {
     ...cur,
     status,
+    tutorial: cur.tutorial && !leavingTutorial,
     stars: status === "won" ? (cur.stars ?? starRating(cur.moves, cur.par, cur.hints, cur.difficulty)) : cur.stars,
     completedAt: status === "playing" ? null : Date.now(),
     updatedAt: Date.now(),
@@ -22,23 +25,40 @@ export async function setStatus(status) {
   await gameStore.savePuzzleState(next);
 }
 
+// An unfinished, normal game. A board that's already solved has nothing left to
+// play, so it starts over; the win stays in history.
+async function unfinish() {
+  const { isWon, puzzleState } = gameStore;
+  if (isWon && isSolved(puzzleState.scramble)) await gameStore.retryLevel();
+  else await setStatus("playing");
+}
+
+// Each option under "Game state" in the menu, reachable from any of the others.
+export const states = {
+  async start() {
+    await unfinish();
+    await gameStore.backToStart();
+  },
+  async playing() {
+    await unfinish();
+    gameStore.play();
+  },
+  won: () => setStatus("won"),
+  tutorial: () => gameStore.openTutorial(),
+};
+
 // Solve the on-screen puzzle and record a real win (history, stats, streak).
-// `overPar` sets the final move count to par + overPar, so a star rating can be
-// picked; null keeps the moves already made plus the solving swap.
-export async function autoWin(overPar = null) {
+// The final move count is par + `overPar`, which picks the star rating; hints
+// would take one off, so they're cleared.
+export async function autoWin(overPar) {
   if (!gameStore.isPlaying) await gameStore.retryLevel();
   const cur = $state.snapshot(gameStore.puzzleState);
   const solved = cur.scramble.map((_, i) => i);
   // applyScramble adds one move for the solving swap
-  const moves = overPar === null ? cur.moves : Math.max(cur.par + overPar - 1, 0);
-  gameStore.puzzleState = { ...cur, moves, updatedAt: Date.now() };
+  const moves = Math.max(cur.par + overPar - 1, 0);
+  gameStore.puzzleState = { ...cur, moves, hints: 0, updatedAt: Date.now() };
   await gameStore.applyScramble(solved, solved);
   await gameStore.recordGameCompletion({ won: true });
-}
-
-export async function autoLose() {
-  if (!gameStore.isPlaying) await gameStore.retryLevel();
-  await gameStore.recordGameCompletion({ won: false });
 }
 
 // ---- Past days, for testing the week bar ----

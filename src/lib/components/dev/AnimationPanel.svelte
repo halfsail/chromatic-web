@@ -69,7 +69,7 @@
     const slow = (rate) => {
       for (const a of document.getAnimations()) {
         // leave DialKit's own interface at full speed
-        if (a.effect?.target?.closest("main") && a.playbackRate !== rate) a.playbackRate = rate;
+        if (a.effect?.target?.closest("main, dialog") && a.playbackRate !== rate) a.playbackRate = rate;
       }
     };
     const loop = () => {

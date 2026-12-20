@@ -123,7 +123,7 @@ export function moveCost(isHint, hintsUsed) {
   return isHint && hintsUsed > 0 ? 2 : 1;
 }
 
-const isSolved = (arr) => arr.every((v, i) => v === i);
+export const isSolved = (arr) => arr.every((v, i) => v === i);
 
 const isSorted = (arr) => arr.every((v, i) => i === 0 || arr[i - 1] < v);
 
