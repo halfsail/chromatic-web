@@ -106,17 +106,16 @@
   /* surfaces: use these for backgrounds and borders, not the greys above */
   --surface-page: light-dark(var(--grey-0), #191919); /* also in app.html and manifest.json */
   --surface-raised: light-dark(var(--grey-0), #191919); /* dialogs, behind the board */
-  --surface-control: light-dark(var(--grey-2), #2c2c2c); /* grey buttons, the selected day */
+  --surface-control: light-dark(var(--grey-2), #2c2c2c); /* grey buttons */
   --surface-control-hover: light-dark(var(--grey-3), var(--grey-7));
   --surface-tile: light-dark(var(--grey-1), #242424); /* stat tiles, over a dialog */
   --surface-solid: linear-gradient(to top, light-dark(var(--grey-9), #f4f4f5), light-dark(#2e3032, #f4f4f5)); /* main button */
   --on-solid: light-dark(var(--grey-0), #09090b); /* text on it */
   --surface-hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.05)); /* over the page */
-  --surface-backdrop: light-dark(rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.6)); /* tints the blur behind dialogs */
+  --surface-backdrop: light-dark(rgb(229 229 229 / 0.6), rgb(0 0 0 / 0.6)); /* tints the blur behind dialogs */
   --edge-control: light-dark(var(--grey-2), var(--grey-7)); /* outlined buttons */
   --edge-solid: var(--grey-10);
   --edge-tile: light-dark(var(--grey-4), #2c2c2c); /* day tiles */
-  --edge-tile-selected: light-dark(var(--grey-4), #191919);
   --edge-selected: light-dark(var(--grey-7), var(--grey-0)); /* ring around the chosen puzzle size */
   --edge-dialog: light-dark(rgb(0 0 0 / 0.01), rgb(0 0 0 / 0.5));
   --edge-link: light-dark(var(--grey-5), var(--grey-7)); /* underlines */
@@ -129,7 +128,7 @@
   --star-filled: light-dark(#f09a00, #f5c542);
   --star-light: light-dark(#ffd45c, #fbe3a0); /* foot of the bars in the stats chart */
   --star-inplay: light-dark(#2c2e30, var(--grey-0)); /* while playing; gold is for the result */
-  --star-empty: light-dark(var(--grey-4), var(--grey-7));
+  --star-empty: light-dark(var(--grey-4), var(--grey-7)); /* squares where a star was lost */
   --surface-default: light-dark(rgb(255 255 255 / 0.9), rgb(0 0 0 / 0.8));
   --surface-inset: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
   --surface-inset-hover: light-dark(rgb(0 0 0 / 0.15), rgb(255 255 255 / 0.15));

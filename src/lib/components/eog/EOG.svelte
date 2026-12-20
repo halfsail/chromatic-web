@@ -11,6 +11,7 @@
   import clockIcon from "$lib/assets/icons/clock.svg";
   import movesIcon from "$lib/assets/icons/moves.svg";
   import hintIcon from "$lib/assets/icons/wand-small.svg";
+  import replayIcon from "$lib/assets/icons/replay.svg";
   import shareIcon from "$lib/assets/icons/share.svg";
 
   const STARS = 5;
@@ -22,7 +23,7 @@
     return `${ms}ms ${css}`;
   });
 
-  // Relax Mode leaves just the share button.
+  // Relax Mode leaves just the buttons.
   const relaxed = $derived(gameStore.settings.relaxedMode);
 
   // Wins saved before ratings existed have no `stars`, so work it out from moves.
@@ -73,6 +74,7 @@
 
 <section class="eog" transition:recede>
   <div class="result" class:relaxed>
+    <RoundBtn label="Replay" icon={{ src: replayIcon }} onclick={() => gameStore.retryLevel()} />
     {#if !relaxed}
       <div
         class="stars"
@@ -84,13 +86,15 @@
         style:--startScale={anim.starsIn.startScale}
       >
         {#each { length: STARS }, i}
-          <span class="star" class:filled={i < rating} style:--delay="{anim.starsIn.delay + i * anim.starsIn.stagger}s"></span>
+          <span class="rank">
+            {#if i < rating}
+              <span class="star" style:--delay="{anim.starsIn.delay + i * anim.starsIn.stagger}s"></span>
+            {/if}
+          </span>
         {/each}
       </div>
     {/if}
-    <div class="share">
-      <RoundBtn variant="outline" label="Share" icon={{ src: shareIcon, width: 16.2, height: 18.6 }} onclick={share} />
-    </div>
+    <RoundBtn label="Share" icon={{ src: shareIcon, width: 20, height: 20 }} onclick={share} />
   </div>
 
   {#if !relaxed}
@@ -114,36 +118,53 @@
     gap: 14px;
   }
 
-  /* Equal side columns keep the stars centered with Share at the edge. */
+  /* The stars sit in the middle, with a button at either end. */
   .result {
     width: 100%;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    max-width: 320px;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
 
-    &.relaxed .share {
-      grid-column: 2;
+    &.relaxed {
+      justify-content: center;
+      gap: 24px;
     }
   }
 
   .stars {
-    grid-column: 2;
     display: flex;
     gap: 8px;
   }
 
-  .star {
+  /* A small grey square sits behind each star, as in the countdown while playing
+     (see RankBar), and shows where one wasn't earned. */
+  .rank {
+    position: relative;
+    display: grid;
+    place-items: center;
     width: 29px;
     height: 28px;
-    mask: var(--star) center / contain no-repeat;
-    background-color: var(--star-empty);
 
-    &.filled {
-      background-color: var(--star-filled);
+    &::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      background: var(--star-empty);
     }
   }
 
-  .justWon .star.filled {
+  .star {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    mask: var(--star) center / contain no-repeat;
+    background-color: var(--star-filled);
+  }
+
+  .justWon .star {
     animation: pop var(--pop) var(--delay) backwards;
   }
 
@@ -159,10 +180,6 @@
     .stars {
       --startScale: 1 !important;
     }
-  }
-
-  .share {
-    justify-self: end;
   }
 
   .stats {

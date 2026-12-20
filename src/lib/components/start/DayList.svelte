@@ -159,14 +159,14 @@
     all: unset;
     box-sizing: border-box;
     height: 72px;
-    padding: 4px; /* the selection shows as an even edge around the tile */
+    padding: 4px; /* room for the selected tile to grow */
     border-radius: 14px;
     flex-shrink: 0;
     cursor: pointer;
     transition: background-color var(--fast) ease;
 
-    &:active :is(.tile, .countdown) {
-      transform: scale(0.95);
+    &:active {
+      --press: 0.95;
     }
     &:focus-visible {
       outline: 2px solid var(--text-color-primary);
@@ -186,6 +186,7 @@
     justify-content: center;
     height: 64px;
     white-space: nowrap;
+    transform: scale(calc(var(--size, 1) * var(--press, 1)));
     transition: transform var(--fast) ease;
   }
 
@@ -227,12 +228,9 @@
     color: var(--text-color-primary);
   }
 
+  /* The selected tile grows to fill its button: 48px wide to 56px. */
   [aria-pressed="true"] {
-    background: var(--surface-control);
-
-    .tile {
-      border-color: var(--edge-tile-selected);
-    }
+    --size: calc(56 / 48);
   }
 
   /* Corner to corner on a 48 × 64 tile, in the same order as the solved board */
