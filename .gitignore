@@ -1,0 +1,21 @@
+# Packages
+node_modules/
+
+# SvelteKit's generated files. build/ is committed on purpose, for releases.
+.svelte-kit/
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Logs
+*.log
+
+# macOS
+.DS_Store
