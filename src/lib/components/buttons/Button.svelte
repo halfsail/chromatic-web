@@ -2,7 +2,7 @@
   // The base for the other buttons: look, press, hover and focus. Anything else,
   // like onclick, disabled or aria-label, is passed on to the <button>.
   let {
-    variant = "soft", // "soft" (grey) | "outline" | "solid" (dark)
+    variant = "soft", // "soft" (grey) | "solid" (dark)
     width = "auto",
     height = "48px",
     hoverRadius = "var(--rad-md)", // corners go from fully round to this
@@ -25,7 +25,6 @@
     flex-shrink: 0;
     width: var(--width);
     height: var(--height);
-    border: 1px solid transparent;
     border-radius: calc(var(--height) / 2);
     color: var(--text-color-primary);
     white-space: nowrap;
@@ -52,12 +51,7 @@
     background-color: var(--surface-control);
   }
 
-  .outline {
-    border-color: var(--edge-control);
-  }
-
   .solid {
-    border-color: var(--edge-solid);
     background: var(--surface-solid);
     color: var(--on-solid);
   }
@@ -68,9 +62,6 @@
     }
     .soft:hover {
       background-color: var(--surface-control-hover);
-    }
-    .outline:hover {
-      background-color: var(--surface-inset);
     }
   }
 </style>

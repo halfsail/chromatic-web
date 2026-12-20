@@ -113,8 +113,6 @@
   --on-solid: light-dark(var(--grey-0), #09090b); /* text on it */
   --surface-hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.05)); /* over the page */
   --surface-backdrop: light-dark(rgb(229 229 229 / 0.6), rgb(0 0 0 / 0.6)); /* tints the blur behind dialogs */
-  --edge-control: light-dark(var(--grey-2), var(--grey-7)); /* outlined buttons */
-  --edge-solid: var(--grey-10);
   --edge-tile: light-dark(var(--grey-4), #2c2c2c); /* day tiles */
   --edge-selected: light-dark(var(--grey-7), var(--grey-0)); /* ring around the chosen puzzle size */
   --edge-dialog: light-dark(rgb(0 0 0 / 0.01), rgb(0 0 0 / 0.5));
