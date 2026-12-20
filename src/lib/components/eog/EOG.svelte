@@ -18,11 +18,18 @@
   const STARS = 5;
 
   // The stars pop in right after a win; coming back to a won day is quiet.
-  const justWon = Date.now() - (gameStore.puzzleState.completedAt ?? 0) < 1000;
-  const pop = $derived.by(() => {
-    const { ms, css } = curve(anim.starsIn.curve);
-    return `${ms}ms ${css}`;
+  const openedOn = gameStore.puzzleState.puzzleId;
+  let justWon = $state(Date.now() - (gameStore.puzzleState.completedAt ?? 0) < 1000);
+  // This stays up while browsing solved days. From the second one on, the stars
+  // that differ change over instead (see .star).
+  $effect.pre(() => {
+    if (gameStore.puzzleState.puzzleId !== openedOn) justWon = false;
   });
+
+  const timing = (transition) => {
+    const { ms, css } = curve(transition);
+    return `${ms}ms ${css}`;
+  };
 
   // Relax Mode leaves just the buttons.
   const relaxed = $derived(gameStore.settings.relaxedMode);
@@ -63,14 +70,21 @@
         role="img"
         aria-label="{rating} out of {STARS} stars"
         style:--star={`url("${starIcon}")`}
-        style:--pop={pop}
+        style:--pop={timing(anim.starsIn.curve)}
         style:--startScale={anim.starsIn.startScale}
+        style:--gain={timing(anim.starsChange.gain)}
+        style:--lose={timing(anim.starsChange.lose)}
+        style:--turn="{anim.starsChange.turn}deg"
       >
         {#each { length: STARS }, i}
           <span class="rank">
-            {#if i < rating}
-              <span class="star" style:--delay="{anim.starsIn.delay + i * anim.starsIn.stagger}s"></span>
-            {/if}
+            <span
+              class="star"
+              class:lost={i >= rating}
+              style:--delay="{anim.starsIn.delay + i * anim.starsIn.stagger}s"
+              style:--gainDelay="{i * anim.starsChange.stagger}s"
+              style:--loseDelay="{(STARS - 1 - i) * anim.starsChange.stagger}s"
+            ></span>
           </span>
         {/each}
       </div>
@@ -145,9 +159,15 @@
     height: 100%;
     mask: var(--star) center / contain no-repeat;
     background-color: var(--star-filled);
+    transition: transform var(--gain) var(--gainDelay);
+
+    &.lost {
+      transform: rotate(var(--turn)) scale(0);
+      transition: transform var(--lose) var(--loseDelay);
+    }
   }
 
-  .justWon .star {
+  .justWon .star:not(.lost) {
     animation: pop var(--pop) var(--delay) backwards;
   }
 
@@ -162,6 +182,14 @@
   @media (prefers-reduced-motion: reduce) {
     .stars {
       --startScale: 1 !important;
+    }
+    .star,
+    .star.lost {
+      transform: none;
+      transition: opacity 200ms ease;
+    }
+    .star.lost {
+      opacity: 0;
     }
   }
 

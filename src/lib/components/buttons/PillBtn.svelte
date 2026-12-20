@@ -15,5 +15,6 @@
     font-size: var(--font-lg);
     font-weight: 500;
     line-height: 28px;
+    text-box: trim-both cap alphabetic; /* centers the capitals; Firefox sets them low otherwise */
   }
 </style>

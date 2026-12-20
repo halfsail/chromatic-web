@@ -93,6 +93,7 @@
     font-size: var(--font-lg);
     font-weight: 500;
     line-height: 28px;
+    text-box: trim-both cap alphabetic; /* as in PillBtn */
   }
 
   /* Read out by screen readers. Only shown if copying fails, as the button

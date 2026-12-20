@@ -88,6 +88,15 @@ export const dials = {
     stagger: [0.06, 0, 0.3, 0.01],
     startScale: [0.6, 0, 1, 0.01],
   },
+  // The win screen's stars when browsing from one solved day to another: only the
+  // ones that differ move, gained ones from the left and lost ones from the right.
+  starsChange: {
+    _collapsed: true,
+    gain: { type: "easing", duration: 0.35, ease: [0.34, 1.56, 0.64, 1] },
+    lose: { type: "easing", duration: 0.25, ease: [0.33, 1, 0.68, 1] },
+    stagger: [0.05, 0, 0.3, 0.01],
+    turn: [-40, -180, 180, 5], // degrees
+  },
   // The pop when a tile lands in its correct place.
   settle: {
     _collapsed: true,
