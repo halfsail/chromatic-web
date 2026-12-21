@@ -93,9 +93,10 @@ import EOG from '$lib/components/eog/EOG.svelte';
     /* Tall enough for the results, so the day list stays put whichever is shown.
        Taller screens space things out a little more. */
     .panel {
-        flex: 1 0 110px;
+        flex: 1 0 129px;
         max-height: 150px;
         display: grid;
+        grid-template-columns: 100%; /* anything wider hangs over both sides equally */
         place-items: center;
 
         :global(> *) {

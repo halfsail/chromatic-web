@@ -307,23 +307,25 @@ class GameStore {
     this.#activate(this.#newTutorial(addDays(this.today, -1)), { started: true });
   }
 
-  // Show a day's board without starting it: untouched, partly solved or won.
-  async selectDay(day) {
+  // Show a day's board: untouched, partly solved or won. It waits on the start
+  // screen unless `started`.
+  async selectDay(day, { started = false } = {}) {
     await this.pauseTimer();
     const request = ++this.#request;
     const puzzle = await this.#loadDay(day);
-    if (request === this.#request) this.#activate(puzzle);
+    if (request === this.#request) this.#activate(puzzle, { started });
   }
 
-  // Show a random level without starting it: the unfinished one if there is one,
-  // otherwise a new one. Does nothing if one is already waiting to be played.
-  async openRandomLevel() {
+  // Show a random level: the unfinished one if there is one, otherwise a new one.
+  // It waits on the start screen unless `started`. Does nothing if one is already
+  // waiting to be played.
+  async openRandomLevel({ started = false } = {}) {
     if (this.isRandom && !this.isWon) return;
     await this.pauseTimer();
     const request = ++this.#request;
     const saved = await db.puzzleState.filter((p) => p.random && p.moves > 0 && statusOf(p) === "playing").first();
     const puzzle = saved ?? this.#newRandom(await this.#randomDay(), await this.#puzzleSize());
-    if (request === this.#request) this.#activate(puzzle);
+    if (request === this.#request) this.#activate(puzzle, { started });
   }
 
   // A day from before the player's first one that they haven't had yet, so random

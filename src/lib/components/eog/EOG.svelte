@@ -1,21 +1,30 @@
 <script>
   import { gameStore } from "$lib/state/GameStore.svelte";
   import { starRating } from "$lib/utils/puzzle.js";
-  import { formatDuration } from "$lib/utils/days.js";
   import { recede } from "$lib/utils/transitions.js";
-  import { shareText } from "$lib/utils/shareText.js";
+  import { shareText, statLine } from "$lib/utils/shareText.js";
   import { anim } from "$lib/animations.svelte.js";
   import { curve } from "$lib/utils/curves.js";
+  import PillBtn from "../buttons/PillBtn.svelte";
   import RoundBtn from "../buttons/RoundBtn.svelte";
   import ShareDialog from "../modals/ShareDialog.svelte";
   import starIcon from "$lib/assets/icons/star.svg";
-  import clockIcon from "$lib/assets/icons/clock.svg";
-  import movesIcon from "$lib/assets/icons/moves.svg";
-  import hintIcon from "$lib/assets/icons/wand-small.svg";
   import replayIcon from "$lib/assets/icons/replay.svg";
   import shareIcon from "$lib/assets/icons/share.svg";
 
   const STARS = 5;
+  const WIN_WORDS = [
+    "Amazing",
+    "Incredible",
+    "Fantastic",
+    "Brilliant",
+    "Spectacular",
+    "Outstanding",
+    "Marvelous",
+    "Phenomenal",
+    "Stupendous",
+    "Remarkable",
+  ];
 
   // The stars pop in right after a win; coming back to a won day is quiet.
   const openedOn = gameStore.puzzleState.puzzleId;
@@ -31,7 +40,7 @@
     return `${ms}ms ${css}`;
   };
 
-  // Relax Mode leaves just the buttons.
+  // Relax Mode swaps the stars and stats for a kind word.
   const relaxed = $derived(gameStore.settings.relaxedMode);
 
   // Wins saved before ratings existed have no `stars`, so work it out from moves.
@@ -39,69 +48,82 @@
     gameStore.puzzleState.stars ?? starRating(gameStore.puzzleState.moves, gameStore.puzzleState.par, gameStore.puzzleState.hints, gameStore.puzzleState.difficulty),
   );
 
-  // Puzzles saved before hint tracking have no `hints` field.
-  const hints = $derived(gameStore.puzzleState.hints ?? 0);
+  const result = $derived({
+    stars: rating,
+    moves: gameStore.puzzleState.moves,
+    elapsedMs: gameStore.puzzleState.elapsedMs ?? 0, // final once the puzzle is finished
+  });
 
-  // Finished puzzles keep their final elapsedMs.
-  const time = $derived(formatDuration(gameStore.puzzleState.elapsedMs ?? 0));
+  // What to play next: today's puzzle until it's solved, then random levels. A win
+  // takes a moment to reach the history, so check the puzzle on screen as well.
+  const todaySolved = $derived(gameStore.selectedDay === gameStore.today || gameStore.wins.has(gameStore.today));
+  const next = $derived(
+    todaySolved
+      ? { label: "Play Random Level", play: () => gameStore.openRandomLevel({ started: true }) }
+      : { label: "Play today’s puzzle", play: () => gameStore.selectDay(gameStore.today, { started: true }) },
+  );
 
-  const stats = $derived([
-    { label: "Time", icon: clockIcon, value: time, w: 14, h: 14 },
-    { label: "Moves", icon: movesIcon, value: gameStore.puzzleState.moves, w: 14, h: 14 },
-    { label: "Hints", icon: hintIcon, value: hints, w: 14, h: 14 },
-  ]);
+  // Different for each day and each win, but the same whenever that win is looked at.
+  const winWord = $derived.by(() => {
+    const dayNumber = Date.parse(gameStore.selectedDay) / 86_400_000;
+    return WIN_WORDS[(dayNumber + (gameStore.puzzleState.completedAt ?? 0)) % WIN_WORDS.length];
+  });
 
   let shareDialog;
-  const text = $derived(
-    shareText({
-      day: gameStore.isRandom ? null : gameStore.selectedDay,
-      result: relaxed ? null : { stars: rating, moves: gameStore.puzzleState.moves, elapsedMs: gameStore.puzzleState.elapsedMs ?? 0 },
-    }),
-  );
+  const text = $derived(shareText({ day: gameStore.isRandom ? null : gameStore.selectedDay, result: relaxed ? null : result }));
 </script>
 
 <section class="eog" transition:recede>
-  <div class="result" class:relaxed>
+  {#if relaxed}
+    <h2
+      class:justWon
+      style:--pop={timing(anim.starsIn.curve)}
+      style:--delay="{anim.starsIn.delay}s"
+      style:--startScale={anim.starsIn.startScale}
+    >
+      {winWord}
+    </h2>
+  {:else}
+    <div
+      class="stars"
+      class:justWon
+      role="img"
+      aria-label="{rating} out of {STARS} stars"
+      style:--star={`url("${starIcon}")`}
+      style:--pop={timing(anim.starsIn.curve)}
+      style:--startScale={anim.starsIn.startScale}
+      style:--gain={timing(anim.starsChange.gain)}
+      style:--lose={timing(anim.starsChange.lose)}
+      style:--turn="{anim.starsChange.turn}deg"
+    >
+      {#each { length: STARS }, i}
+        <span class="rank">
+          <span
+            class="star"
+            class:lost={i >= rating}
+            style:--delay="{anim.starsIn.delay + i * anim.starsIn.stagger}s"
+            style:--gainDelay="{i * anim.starsChange.stagger}s"
+            style:--loseDelay="{(STARS - 1 - i) * anim.starsChange.stagger}s"
+          ></span>
+        </span>
+      {/each}
+    </div>
+    <p>{statLine(result)}</p>
+  {/if}
+
+  <div class="actions">
     <RoundBtn label="Replay" icon={{ src: replayIcon }} onclick={() => gameStore.retryLevel()} />
-    {#if !relaxed}
-      <div
-        class="stars"
-        class:justWon
-        role="img"
-        aria-label="{rating} out of {STARS} stars"
-        style:--star={`url("${starIcon}")`}
-        style:--pop={timing(anim.starsIn.curve)}
-        style:--startScale={anim.starsIn.startScale}
-        style:--gain={timing(anim.starsChange.gain)}
-        style:--lose={timing(anim.starsChange.lose)}
-        style:--turn="{anim.starsChange.turn}deg"
-      >
-        {#each { length: STARS }, i}
-          <span class="rank">
-            <span
-              class="star"
-              class:lost={i >= rating}
-              style:--delay="{anim.starsIn.delay + i * anim.starsIn.stagger}s"
-              style:--gainDelay="{i * anim.starsChange.stagger}s"
-              style:--loseDelay="{(STARS - 1 - i) * anim.starsChange.stagger}s"
-            ></span>
-          </span>
-        {/each}
-      </div>
-    {/if}
+    <!-- Narrower on the smallest phones, so the row stays on screen. -->
+    <PillBtn
+      label={next.label}
+      width="min(200px, 100vw - 156px)"
+      height="48px"
+      fontSize="var(--font-md)"
+      hoverRadius="var(--rad-md)"
+      onclick={next.play}
+    />
     <RoundBtn label="Share" icon={{ src: shareIcon, width: 20, height: 20 }} onclick={() => shareDialog.open()} />
   </div>
-
-  {#if !relaxed}
-    <dl class="stats">
-      {#each stats as stat (stat.label)}
-        <div class="stat">
-          <dt><span class="icon"><img src={stat.icon} alt="" width={stat.w} height={stat.h} /></span>{stat.label}</dt>
-          <dd>{stat.value}</dd>
-        </div>
-      {/each}
-    </dl>
-  {/if}
 </section>
 
 <ShareDialog bind:this={shareDialog} {text} />
@@ -112,26 +134,14 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
-  }
-
-  /* The stars sit in the middle, with a button at either end. */
-  .result {
-    width: 100%;
-    max-width: 320px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    &.relaxed {
-      justify-content: center;
-      gap: 24px;
-    }
+    gap: 16px;
   }
 
   .stars {
     display: flex;
+    align-items: center;
     gap: 8px;
+    height: 32px;
   }
 
   /* A small grey square sits behind each star, as in the countdown while playing
@@ -167,6 +177,7 @@
     }
   }
 
+  h2.justWon,
   .justWon .star:not(.lost) {
     animation: pop var(--pop) var(--delay) backwards;
   }
@@ -180,6 +191,7 @@
 
   /* Only fade */
   @media (prefers-reduced-motion: reduce) {
+    h2,
     .stars {
       --startScale: 1 !important;
     }
@@ -193,51 +205,28 @@
     }
   }
 
-  .stats {
-    display: flex;
-    gap: 46px;
-    width: 100%;
-    max-width: 265px;
+  h2 {
     margin: 0;
+    font-size: var(--font-2xl);
+    font-weight: 600;
+    line-height: 32px;
+    letter-spacing: normal;
+    text-box-trim: none;
   }
 
-  .stat {
-    flex: 1 1 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    line-height: normal;
-    white-space: nowrap;
-  }
-
-  dt {
-    display: flex;
-    align-items: center;
-    gap: 3px;
+  p {
+    margin: 0;
     font-size: var(--font-sm);
+    font-weight: 500;
+    line-height: 17px;
+    text-box-trim: none;
+    font-variant-numeric: tabular-nums;
     color: var(--text-color-secondary);
   }
 
-  .icon {
-    display: grid;
-    place-items: center;
-    width: 14px;
-    height: 14px;
-  }
-
-  /* Match the label next to it, as the day list's clock does. */
-  @media (prefers-color-scheme: dark) {
-    .icon {
-      filter: brightness(1.92);
-    }
-  }
-
-  dd {
-    margin: 0;
-    font-size: var(--font-xl);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-color-primary);
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 </style>
